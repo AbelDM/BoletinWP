@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "boletin-express/subscribe-form",
+  "version": "1.0.0",
+  "title": "Boletín Express",
+  "category": "widgets",
+  "icon": "email-alt",
+  "description": "Muestra un formulario minimalista para suscribirse al boletín de nuevas publicaciones.",
+  "keywords": ["boletin", "newsletter", "suscripcion", "correo", "email"],
+  "textdomain": "boletin-express",
+  "supports": {
+    "html": false,
+    "align": ["wide", "full"]
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "default": ""
+    },
+    "description": {
+      "type": "string",
+      "default": ""
+    },
+    "buttonText": {
+      "type": "string",
+      "default": ""
+    },
+    "accentColor": {
+      "type": "string",
+      "default": ""
+    },
+    "layout": {
+      "type": "string",
+      "default": "stacked"
+    }
+  }
+}

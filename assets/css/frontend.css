@@ -1,0 +1,210 @@
+/* Boletín Express — Formulario minimalista y mobile-first */
+
+.bexp-card {
+    --bexp-accent: #2563eb;
+    --bexp-bg: #ffffff;
+    --bexp-border: #e5e7eb;
+    --bexp-text: #111827;
+    --bexp-muted: #4b5563;
+    --bexp-radius: 12px;
+
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 560px;
+    margin: 1.5rem auto;
+    padding: 1.5rem;
+    background: var(--bexp-bg);
+    border: 1px solid var(--bexp-border);
+    border-radius: var(--bexp-radius);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--bexp-text);
+}
+
+.bexp-card *,
+.bexp-card *::before,
+.bexp-card *::after {
+    box-sizing: border-box;
+}
+
+.bexp-header {
+    margin-bottom: 1.25rem;
+}
+
+.bexp-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--bexp-text);
+}
+
+.bexp-description {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--bexp-muted);
+}
+
+.bexp-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.bexp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.bexp-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--bexp-text);
+}
+
+.bexp-required {
+    color: #dc2626;
+}
+
+.bexp-input {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: var(--bexp-text);
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bexp-input:focus {
+    outline: none;
+    border-color: var(--bexp-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bexp-accent) 20%, transparent);
+}
+
+.bexp-input.bexp-input-error {
+    border-color: #dc2626;
+}
+
+/* Campo honeypot oculto visualmente fuera de pantalla */
+.bexp-hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.bexp-submit-wrap {
+    margin-top: 0.25rem;
+}
+
+.bexp-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.78rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #ffffff;
+    background-color: var(--bexp-accent);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.bexp-button:hover:not(:disabled) {
+    opacity: 0.92;
+}
+
+.bexp-button:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.bexp-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.bexp-spinner {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: bexp-spin 0.7s linear infinite;
+}
+
+.bexp-form.is-loading .bexp-spinner {
+    display: inline-block;
+}
+
+@keyframes bexp-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.bexp-message {
+    margin-top: 0.9rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    border-radius: 8px;
+    display: none;
+}
+
+.bexp-message.is-visible {
+    display: block;
+    padding: 0.75rem 0.95rem;
+}
+
+.bexp-message.is-success {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.bexp-message.is-error {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+/* Diseño horizontal para pantallas medianas y grandes */
+@media (min-width: 640px) {
+    .bexp-card.bexp-layout-inline {
+        max-width: 780px;
+    }
+
+    .bexp-card.bexp-layout-inline .bexp-fields {
+        flex-direction: row;
+        align-items: flex-end;
+    }
+
+    .bexp-card.bexp-layout-inline .bexp-field {
+        flex: 1 1 0;
+    }
+
+    .bexp-card.bexp-layout-inline .bexp-submit-wrap {
+        flex: 0 0 auto;
+        margin-top: 0;
+    }
+
+    .bexp-card.bexp-layout-inline .bexp-button {
+        width: auto;
+        white-space: nowrap;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+}

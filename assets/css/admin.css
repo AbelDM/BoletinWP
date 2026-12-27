@@ -1,0 +1,268 @@
+/* Boletín Express — Panel de Administración */
+
+.bexp-admin-wrap {
+    max-width: 1280px;
+}
+
+.bexp-admin-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 12px 0 18px;
+}
+
+.bexp-admin-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    padding: 0;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.bexp-admin-title .dashicons {
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+    color: #2563eb;
+}
+
+.bexp-version-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.bexp-admin-subtitle {
+    margin: 0;
+    color: #50575e;
+}
+
+.bexp-nav-tabs {
+    margin-bottom: 18px;
+}
+
+.bexp-tab-content {
+    margin-top: 16px;
+}
+
+.bexp-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.bexp-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 18px;
+    background: #ffffff;
+    border: 1px solid #dcdcde;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #1d2327;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.bexp-kpi-card:hover,
+.bexp-kpi-card.is-active {
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    color: #1d2327;
+}
+
+.bexp-kpi-card.is-green {
+    border-left-color: #10b981;
+}
+
+.bexp-kpi-card.is-amber {
+    border-left-color: #f59e0b;
+}
+
+.bexp-kpi-card.is-red {
+    border-left-color: #ef4444;
+}
+
+.bexp-kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #646970;
+}
+
+.bexp-kpi-value {
+    font-size: 26px;
+    line-height: 1.2;
+}
+
+.bexp-panel {
+    background: #ffffff;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+
+.bexp-panel h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+}
+
+.bexp-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.bexp-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.bexp-inline-form,
+.bexp-filter-bar,
+.bexp-bulk-bar,
+.bexp-btn-row,
+.bexp-export-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.bexp-filter-bar {
+    margin-bottom: 12px;
+}
+
+.bexp-bulk-bar {
+    margin-bottom: 12px;
+}
+
+.bexp-result-count {
+    margin-left: auto;
+    color: #646970;
+    font-size: 13px;
+}
+
+.bexp-stack-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.bexp-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.bexp-form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 500;
+}
+
+.bexp-checkbox-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+}
+
+.bexp-table-scroll {
+    overflow-x: auto;
+    margin-top: 10px;
+}
+
+.bexp-mt-16 {
+    margin-top: 16px;
+}
+
+.bexp-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.bexp-badge-active,
+.bexp-badge-sent {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.bexp-badge-pending,
+.bexp-badge-queued {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.bexp-badge-unsubscribed,
+.bexp-badge-failed {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.bexp-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.bexp-hidden-form {
+    display: none;
+}
+
+.bexp-empty-row {
+    text-align: center;
+    padding: 24px !important;
+    color: #646970;
+}
+
+.bexp-error-text {
+    color: #b91c1c;
+    font-size: 12px;
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.bexp-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 6px 14px;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 10px 12px;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background: #f9fafb;
+}
+
+.bexp-cat-grid label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}

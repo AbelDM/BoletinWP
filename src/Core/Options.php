@@ -28,6 +28,7 @@ final class Options
         return [
             'double_opt_in'            => false,
             'accent_color'             => '#2563eb',
+            'logo_url'                 => '',
             'form_title'               => __('Suscríbete a nuestro boletín', 'boletin-express'),
             'form_description'         => __('Recibe nuestras nuevas publicaciones directamente en tu correo.', 'boletin-express'),
             'form_name_placeholder'    => __('Tu nombre', 'boletin-express'),

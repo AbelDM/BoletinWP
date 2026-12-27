@@ -9,6 +9,11 @@ declare(strict_types=1);
 
 namespace BoletinExpress;
 
+use BoletinExpress\Admin\AdminPage;
+use BoletinExpress\Admin\ImportExportService;
+use BoletinExpress\Admin\PostMetabox;
+use BoletinExpress\Automation\CronProcessor;
+use BoletinExpress\Automation\PostPublisher;
 use BoletinExpress\Core\Options;
 use BoletinExpress\Database\QueueRepository;
 use BoletinExpress\Database\Schema;
@@ -17,6 +22,8 @@ use BoletinExpress\Frontend\ActionHandler;
 use BoletinExpress\Frontend\AjaxHandler;
 use BoletinExpress\Frontend\Block;
 use BoletinExpress\Frontend\Shortcode;
+use BoletinExpress\Mail\EmailTemplate;
+use BoletinExpress\Mail\Mailer;
 use BoletinExpress\Updater\GitHubUpdater;
 
 defined('ABSPATH') || exit;
@@ -33,11 +40,20 @@ final class Plugin
 
     private QueueRepository $queue;
 
+    private EmailTemplate $email_template;
+
+    private Mailer $mailer;
+
+    private CronProcessor $cron_processor;
+
     private function __construct()
     {
         $this->options = new Options();
         $this->subscribers = new SubscriberRepository();
         $this->queue = new QueueRepository();
+        $this->email_template = new EmailTemplate($this->options);
+        $this->mailer = new Mailer($this->options, $this->email_template);
+        $this->cron_processor = new CronProcessor($this->options, $this->queue, $this->mailer);
     }
 
     /**
@@ -78,8 +94,31 @@ final class Plugin
         $action_handler = new ActionHandler($this->options, $this->subscribers);
         $action_handler->register();
 
+        $this->cron_processor->register();
+
+        $post_publisher = new PostPublisher($this->options, $this->queue, $this->cron_processor);
+        $post_publisher->register();
+
         $updater = new GitHubUpdater();
         $updater->register();
+
+        if (is_admin()) {
+            $post_metabox = new PostMetabox($this->subscribers, $this->queue, $this->mailer);
+            $post_metabox->register();
+
+            $import_export = new ImportExportService($this->subscribers);
+            $import_export->register();
+
+            $admin_page = new AdminPage(
+                $this->options,
+                $this->subscribers,
+                $this->queue,
+                $this->cron_processor,
+                $import_export,
+                $updater
+            );
+            $admin_page->register();
+        }
     }
 
     /**
@@ -120,5 +159,15 @@ final class Plugin
     public function queue(): QueueRepository
     {
         return $this->queue;
+    }
+
+    public function mailer(): Mailer
+    {
+        return $this->mailer;
+    }
+
+    public function cron_processor(): CronProcessor
+    {
+        return $this->cron_processor;
     }
 }

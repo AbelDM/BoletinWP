@@ -184,6 +184,62 @@ final class QueueRepository
     }
 
     /**
+     * Elimina un registro puntual de la cola por su ID.
+     */
+    public function delete_item(int $queue_id): bool
+    {
+        global $wpdb;
+
+        $deleted = $wpdb->delete(
+            Schema::queue_table(),
+            ['id' => $queue_id],
+            ['%d']
+        );
+
+        return $deleted !== false;
+    }
+
+    /**
+     * Retorna estadísticas de la cola para una entrada específica.
+     *
+     * @return array{total: int, queued: int, sent: int, failed: int}
+     */
+    public function get_post_stats(int $post_id): array
+    {
+        global $wpdb;
+
+        $table = Schema::queue_table();
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT status, COUNT(*) AS total FROM `{$table}` WHERE post_id = %d GROUP BY status",
+                $post_id
+            )
+        );
+
+        $stats = [
+            'total'  => 0,
+            'queued' => 0,
+            'sent'   => 0,
+            'failed' => 0,
+        ];
+
+        if (is_array($rows)) {
+            foreach ($rows as $row) {
+                $status = (string) ($row->status ?? '');
+                $count = (int) ($row->total ?? 0);
+                if (array_key_exists($status, $stats)) {
+                    $stats[$status] = $count;
+                }
+                $stats['total'] += $count;
+            }
+        }
+
+        return $stats;
+    }
+
+    /**
      * Retorna contadores agrupados por estado de la cola.
      *
      * @return array{all: int, queued: int, sent: int, failed: int}
@@ -216,5 +272,95 @@ final class QueueRepository
         }
 
         return $counts;
+    }
+
+    /**
+     * Consulta paginada de la cola de envíos con datos de entrada y suscriptor.
+     *
+     * @param array<string, mixed> $args Parámetros: status, page, per_page.
+     * @return array{items: list<object>, total: int}
+     */
+    public function query(array $args = []): array
+    {
+        global $wpdb;
+
+        $queue_table = Schema::queue_table();
+        $subscribers_table = Schema::subscribers_table();
+        $posts_table = $wpdb->posts;
+
+        $where = ['1=1'];
+        $params = [];
+
+        $status = isset($args['status']) ? sanitize_key((string) $args['status']) : '';
+        if (in_array($status, [self::STATUS_QUEUED, self::STATUS_SENT, self::STATUS_FAILED], true)) {
+            $where[] = 'q.status = %s';
+            $params[] = $status;
+        }
+
+        $where_sql = implode(' AND ', $where);
+        $page = max(1, (int) ($args['page'] ?? 1));
+        $per_page = max(1, min(100, (int) ($args['per_page'] ?? 25)));
+        $offset = ($page - 1) * $per_page;
+
+        $count_sql = "SELECT COUNT(*) FROM `{$queue_table}` q WHERE {$where_sql}";
+        if ($params !== []) {
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            $total = (int) $wpdb->get_var($wpdb->prepare($count_sql, $params));
+        } else {
+            // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+            $total = (int) $wpdb->get_var($count_sql);
+        }
+
+        $list_sql = "SELECT q.*, s.name AS subscriber_name, s.email AS subscriber_email, p.post_title
+                     FROM `{$queue_table}` q
+                     LEFT JOIN `{$subscribers_table}` s ON s.id = q.subscriber_id
+                     LEFT JOIN `{$posts_table}` p ON p.ID = q.post_id
+                     WHERE {$where_sql}
+                     ORDER BY q.id DESC
+                     LIMIT %d OFFSET %d";
+
+        $list_params = array_merge($params, [$per_page, $offset]);
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+        $items = $wpdb->get_results($wpdb->prepare($list_sql, $list_params));
+
+        return [
+            'items' => is_array($items) ? $items : [],
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * Limpia registros del historial de la cola según el alcance indicado.
+     *
+     * @param string $scope 'sent', 'failed', 'completed' (sent+failed) o 'all'.
+     */
+    public function clear_history(string $scope = 'completed'): int
+    {
+        global $wpdb;
+
+        $table = Schema::queue_table();
+
+        if ($scope === 'sent') {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $deleted = $wpdb->query($wpdb->prepare("DELETE FROM `{$table}` WHERE status = %s", self::STATUS_SENT));
+        } elseif ($scope === 'failed') {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $deleted = $wpdb->query($wpdb->prepare("DELETE FROM `{$table}` WHERE status = %s", self::STATUS_FAILED));
+        } elseif ($scope === 'all') {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $deleted = $wpdb->query("DELETE FROM `{$table}`");
+        } else {
+            // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+            $deleted = $wpdb->query(
+                $wpdb->prepare(
+                    "DELETE FROM `{$table}` WHERE status IN (%s, %s)",
+                    self::STATUS_SENT,
+                    self::STATUS_FAILED
+                )
+            );
+        }
+
+        return is_int($deleted) && $deleted > 0 ? $deleted : 0;
     }
 }

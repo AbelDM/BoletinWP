@@ -1,0 +1,579 @@
+<?php
+/**
+ * Panel de administración principal de Boletín Express con sistema de pestañas.
+ *
+ * @package BoletinExpress\Admin
+ */
+
+declare(strict_types=1);
+
+namespace BoletinExpress\Admin;
+
+use BoletinExpress\Admin\Views\ImportExportTab;
+use BoletinExpress\Admin\Views\QueueTab;
+use BoletinExpress\Admin\Views\SettingsTab;
+use BoletinExpress\Admin\Views\SubscribersTab;
+use BoletinExpress\Admin\Views\UpdatesTab;
+use BoletinExpress\Automation\CronProcessor;
+use BoletinExpress\Core\Options;
+use BoletinExpress\Database\QueueRepository;
+use BoletinExpress\Database\SubscriberRepository;
+use BoletinExpress\Updater\GitHubUpdater;
+
+defined('ABSPATH') || exit;
+
+final class AdminPage
+{
+    public const MENU_SLUG = 'boletin-express';
+
+    /** @var list<string> */
+    private const TABS = ['subscribers', 'import-export', 'queue', 'settings', 'updates'];
+
+    public function __construct(
+        private readonly Options $options,
+        private readonly SubscriberRepository $subscribers,
+        private readonly QueueRepository $queue,
+        private readonly CronProcessor $cron,
+        private readonly ImportExportService $import_export,
+        private readonly GitHubUpdater $updater
+    ) {
+    }
+
+    /**
+     * Registra el menú de administración, assets y manejadores de acciones POST.
+     */
+    public function register(): void
+    {
+        add_action('admin_menu', [$this, 'add_menu']);
+        add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
+        add_action('admin_init', [$this, 'handle_actions']);
+    }
+
+    /**
+     * Registra el menú principal "Boletín Express".
+     */
+    public function add_menu(): void
+    {
+        add_menu_page(
+            __('Boletín Express', 'boletin-express'),
+            __('Boletín Express', 'boletin-express'),
+            'manage_options',
+            self::MENU_SLUG,
+            [$this, 'render_page'],
+            'dashicons-email-alt2',
+            58
+        );
+    }
+
+    /**
+     * Encola estilos y scripts solo en las pantallas de Boletín Express.
+     */
+    public function enqueue_assets(string $hook_suffix): void
+    {
+        if ($hook_suffix !== 'toplevel_page_' . self::MENU_SLUG) {
+            return;
+        }
+
+        wp_enqueue_style(
+            'bexp-admin',
+            BEXP_PLUGIN_URL . 'assets/css/admin.css',
+            [],
+            BEXP_VERSION
+        );
+
+        wp_enqueue_script(
+            'bexp-admin',
+            BEXP_PLUGIN_URL . 'assets/js/admin.js',
+            [],
+            BEXP_VERSION,
+            true
+        );
+    }
+
+    /**
+     * Procesa todas las acciones POST del panel con verificación estricta de permisos y nonces.
+     */
+    public function handle_actions(): void
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        if (empty($_POST['bexp_admin_action'])) {
+            return;
+        }
+
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('No tienes permisos para realizar esta acción.', 'boletin-express'), 403);
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        $action = sanitize_key((string) wp_unslash($_POST['bexp_admin_action']));
+
+        switch ($action) {
+            case 'add_subscriber':
+                $this->action_add_subscriber();
+                break;
+            case 'quick_status':
+                $this->action_quick_status();
+                break;
+            case 'delete_subscriber':
+                $this->action_delete_subscriber();
+                break;
+            case 'bulk_subscribers':
+                $this->action_bulk_subscribers();
+                break;
+            case 'upload_csv':
+                $this->action_upload_csv();
+                break;
+            case 'commit_csv':
+                $this->action_commit_csv();
+                break;
+            case 'cancel_csv':
+                $this->action_cancel_csv();
+                break;
+            case 'import_paste':
+                $this->action_import_paste();
+                break;
+            case 'process_queue_now':
+                $this->action_process_queue_now();
+                break;
+            case 'retry_failed':
+                $this->action_retry_failed();
+                break;
+            case 'clear_queue':
+                $this->action_clear_queue();
+                break;
+            case 'save_settings':
+                $this->action_save_settings();
+                break;
+            case 'check_updates':
+                $this->action_check_updates();
+                break;
+        }
+    }
+
+    /**
+     * Renderiza la página principal del panel con navegación por pestañas.
+     */
+    public function render_page(): void
+    {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('No tienes permisos para acceder a esta página.', 'boletin-express'), 403);
+        }
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $active_tab = isset($_GET['tab']) ? sanitize_key((string) wp_unslash($_GET['tab'])) : 'subscribers';
+        if (!in_array($active_tab, self::TABS, true)) {
+            $active_tab = 'subscribers';
+        }
+
+        $tabs = [
+            'subscribers'   => __('Suscriptores', 'boletin-express'),
+            'import-export' => __('Importar / Exportar', 'boletin-express'),
+            'queue'         => __('Cola de envíos', 'boletin-express'),
+            'settings'      => __('Configuración', 'boletin-express'),
+            'updates'       => __('Actualizaciones', 'boletin-express'),
+        ];
+
+        $notice = $this->consume_notice();
+        $import_summary = $this->consume_import_summary();
+        ?>
+        <div class="wrap bexp-admin-wrap">
+            <div class="bexp-admin-header">
+                <div>
+                    <h1 class="bexp-admin-title">
+                        <span class="dashicons dashicons-email-alt2"></span>
+                        <?php esc_html_e('Boletín Express', 'boletin-express'); ?>
+                        <span class="bexp-version-pill">v<?php echo esc_html(BEXP_VERSION); ?></span>
+                    </h1>
+                    <p class="bexp-admin-subtitle">
+                        <?php esc_html_e('Gestión de suscriptores, automatización de envíos por lotes e importación/exportación.', 'boletin-express'); ?>
+                    </p>
+                </div>
+                <div class="bexp-admin-support">
+                    <a href="https://wa.me/51994447715" target="_blank" rel="noopener noreferrer" class="button button-secondary">
+                        <?php echo esc_html(sprintf(__('Soporte WhatsApp: %s', 'boletin-express'), BEXP_SUPPORT_WHATSAPP)); ?>
+                    </a>
+                </div>
+            </div>
+
+            <nav class="nav-tab-wrapper bexp-nav-tabs" aria-label="<?php esc_attr_e('Pestañas de Boletín Express', 'boletin-express'); ?>">
+                <?php foreach ($tabs as $slug => $label) : ?>
+                    <a
+                        href="<?php echo esc_url($this->tab_url($slug)); ?>"
+                        class="nav-tab <?php echo $active_tab === $slug ? 'nav-tab-active' : ''; ?>"
+                    >
+                        <?php echo esc_html($label); ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+
+            <?php if ($notice !== null) : ?>
+                <div class="notice notice-<?php echo esc_attr($notice['type']); ?> is-dismissible bexp-notice">
+                    <p><?php echo esc_html($notice['message']); ?></p>
+                </div>
+            <?php endif; ?>
+
+            <div class="bexp-tab-content">
+                <?php
+                match ($active_tab) {
+                    'import-export' => (new ImportExportTab($this->subscribers, $this->import_export))->render($import_summary),
+                    'queue'         => (new QueueTab($this->queue))->render(),
+                    'settings'      => (new SettingsTab($this->options))->render(),
+                    'updates'       => (new UpdatesTab($this->updater))->render(),
+                    default         => (new SubscribersTab($this->subscribers))->render(),
+                };
+                ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Genera una URL limpia hacia una pestaña del panel.
+     *
+     * @param array<string, string|int> $extra Parámetros adicionales.
+     */
+    public function tab_url(string $tab, array $extra = []): string
+    {
+        return add_query_arg(
+            array_merge(
+                [
+                    'page' => self::MENU_SLUG,
+                    'tab'  => $tab,
+                ],
+                $extra
+            ),
+            admin_url('admin.php')
+        );
+    }
+
+    private function action_add_subscriber(): void
+    {
+        check_admin_referer('bexp_add_subscriber_nonce', 'bexp_nonce');
+
+        $name = isset($_POST['name']) ? sanitize_text_field((string) wp_unslash($_POST['name'])) : '';
+        $email = isset($_POST['email']) ? strtolower(trim(sanitize_email((string) wp_unslash($_POST['email'])))) : '';
+        $status = isset($_POST['status']) ? sanitize_key((string) wp_unslash($_POST['status'])) : SubscriberRepository::STATUS_ACTIVE;
+
+        if (!is_email($email)) {
+            $this->redirect_with_notice('subscribers', 'error', __('Ingresa un correo electrónico válido.', 'boletin-express'));
+        }
+
+        if ($this->subscribers->find_by_email($email) !== null) {
+            $this->redirect_with_notice('subscribers', 'warning', __('Ese correo ya existe en la lista de suscriptores.', 'boletin-express'));
+        }
+
+        $created = $this->subscribers->create($name, $email, $status, SubscriberRepository::SOURCE_MANUAL);
+        if ($created > 0) {
+            $this->redirect_with_notice('subscribers', 'success', __('Suscriptor agregado correctamente.', 'boletin-express'));
+        }
+
+        $this->redirect_with_notice('subscribers', 'error', __('No se pudo agregar el suscriptor.', 'boletin-express'));
+    }
+
+    private function action_quick_status(): void
+    {
+        check_admin_referer('bexp_subscriber_row_nonce', 'bexp_nonce');
+
+        $id = isset($_POST['subscriber_id']) ? absint($_POST['subscriber_id']) : 0;
+        $status = isset($_POST['new_status']) ? sanitize_key((string) wp_unslash($_POST['new_status'])) : '';
+
+        if ($id > 0 && $this->subscribers->update_status($id, $status)) {
+            $this->redirect_with_notice('subscribers', 'success', __('Estado del suscriptor actualizado.', 'boletin-express'));
+        }
+
+        $this->redirect_with_notice('subscribers', 'error', __('No se pudo actualizar el estado.', 'boletin-express'));
+    }
+
+    private function action_delete_subscriber(): void
+    {
+        check_admin_referer('bexp_subscriber_row_nonce', 'bexp_nonce');
+
+        $id = isset($_POST['subscriber_id']) ? absint($_POST['subscriber_id']) : 0;
+        if ($id > 0 && $this->subscribers->delete($id)) {
+            $this->redirect_with_notice('subscribers', 'success', __('Suscriptor eliminado.', 'boletin-express'));
+        }
+
+        $this->redirect_with_notice('subscribers', 'error', __('No se pudo eliminar el suscriptor.', 'boletin-express'));
+    }
+
+    private function action_bulk_subscribers(): void
+    {
+        check_admin_referer('bexp_bulk_subscribers_nonce', 'bexp_nonce');
+
+        $bulk_action = isset($_POST['bulk_action']) ? sanitize_key((string) wp_unslash($_POST['bulk_action'])) : '';
+        $ids = isset($_POST['subscriber_ids']) && is_array($_POST['subscriber_ids'])
+            ? array_map('absint', wp_unslash($_POST['subscriber_ids']))
+            : [];
+
+        if ($ids === [] || $bulk_action === '') {
+            $this->redirect_with_notice('subscribers', 'warning', __('Selecciona al menos un suscriptor y una acción masiva.', 'boletin-express'));
+        }
+
+        if ($bulk_action === 'delete') {
+            $count = $this->subscribers->bulk_delete($ids);
+            $this->redirect_with_notice(
+                'subscribers',
+                'success',
+                sprintf(__('Se eliminaron %d suscriptores.', 'boletin-express'), $count)
+            );
+        }
+
+        if (in_array($bulk_action, SubscriberRepository::valid_statuses(), true)) {
+            $count = $this->subscribers->bulk_update_status($ids, $bulk_action);
+            $this->redirect_with_notice(
+                'subscribers',
+                'success',
+                sprintf(__('Se actualizaron %d suscriptores.', 'boletin-express'), $count)
+            );
+        }
+
+        $this->redirect_with_notice('subscribers', 'error', __('Acción masiva no reconocida.', 'boletin-express'));
+    }
+
+    private function action_upload_csv(): void
+    {
+        check_admin_referer('bexp_upload_csv_nonce', 'bexp_nonce');
+
+        $file = isset($_FILES['bexp_csv_file']) && is_array($_FILES['bexp_csv_file']) ? $_FILES['bexp_csv_file'] : [];
+        $result = $this->import_export->stage_csv_upload($file);
+
+        $this->redirect_with_notice(
+            'import-export',
+            $result['success'] ? 'success' : 'error',
+            $result['message']
+        );
+    }
+
+    private function action_commit_csv(): void
+    {
+        check_admin_referer('bexp_commit_csv_nonce', 'bexp_nonce');
+
+        $email_col = isset($_POST['email_column']) ? (int) $_POST['email_column'] : 0;
+        $name_col = isset($_POST['name_column']) ? (int) $_POST['name_column'] : -1;
+        $skip_header = !empty($_POST['skip_header']);
+        $update_existing = isset($_POST['duplicate_mode']) && sanitize_key((string) wp_unslash($_POST['duplicate_mode'])) === 'update';
+        $status = isset($_POST['initial_status']) ? sanitize_key((string) wp_unslash($_POST['initial_status'])) : SubscriberRepository::STATUS_ACTIVE;
+
+        $summary = $this->import_export->commit_csv_import($email_col, $name_col, $skip_header, $update_existing, $status);
+        $this->store_import_summary($summary);
+
+        $this->redirect_with_notice(
+            'import-export',
+            'success',
+            __('Importación CSV finalizada. Revisa el resumen detallado abajo.', 'boletin-express')
+        );
+    }
+
+    private function action_cancel_csv(): void
+    {
+        check_admin_referer('bexp_commit_csv_nonce', 'bexp_nonce');
+
+        $this->import_export->clear_csv_preview();
+        $this->redirect_with_notice('import-export', 'info', __('Vista previa CSV cancelada.', 'boletin-express'));
+    }
+
+    private function action_import_paste(): void
+    {
+        check_admin_referer('bexp_import_paste_nonce', 'bexp_nonce');
+
+        $raw_text = isset($_POST['paste_list']) ? (string) wp_unslash($_POST['paste_list']) : '';
+        if (trim($raw_text) === '') {
+            $this->redirect_with_notice('import-export', 'warning', __('Pega al menos un correo electrónico antes de importar.', 'boletin-express'));
+        }
+
+        $update_existing = isset($_POST['duplicate_mode']) && sanitize_key((string) wp_unslash($_POST['duplicate_mode'])) === 'update';
+        $status = isset($_POST['initial_status']) ? sanitize_key((string) wp_unslash($_POST['initial_status'])) : SubscriberRepository::STATUS_ACTIVE;
+
+        $summary = $this->import_export->import_from_paste($raw_text, $update_existing, $status);
+        $this->store_import_summary($summary);
+
+        $this->redirect_with_notice(
+            'import-export',
+            'success',
+            __('Importación por texto finalizada. Revisa el resumen detallado abajo.', 'boletin-express')
+        );
+    }
+
+    private function action_process_queue_now(): void
+    {
+        check_admin_referer('bexp_queue_action_nonce', 'bexp_nonce');
+
+        $summary = $this->cron->process_batch();
+        $this->redirect_with_notice(
+            'queue',
+            'success',
+            sprintf(
+                /* translators: 1: Procesados, 2: Enviados, 3: Fallidos, 4: Omitidos. */
+                __('Lote procesado: %1$d revisados, %2$d enviados, %3$d fallidos, %4$d omitidos.', 'boletin-express'),
+                $summary['processed'],
+                $summary['sent'],
+                $summary['failed'],
+                $summary['skipped']
+            )
+        );
+    }
+
+    private function action_retry_failed(): void
+    {
+        check_admin_referer('bexp_queue_action_nonce', 'bexp_nonce');
+
+        $queue_id = isset($_POST['queue_id']) ? absint($_POST['queue_id']) : 0;
+        $count = $this->queue->retry_failed($queue_id > 0 ? $queue_id : null);
+
+        $this->redirect_with_notice(
+            'queue',
+            $count > 0 ? 'success' : 'info',
+            sprintf(__('Se reencolaron %d envíos fallidos para reintentar.', 'boletin-express'), $count)
+        );
+    }
+
+    private function action_clear_queue(): void
+    {
+        check_admin_referer('bexp_queue_action_nonce', 'bexp_nonce');
+
+        $scope = isset($_POST['clear_scope']) ? sanitize_key((string) wp_unslash($_POST['clear_scope'])) : 'completed';
+        $deleted = $this->queue->clear_history($scope);
+
+        $this->redirect_with_notice(
+            'queue',
+            'success',
+            sprintf(__('Se eliminaron %d registros del historial de la cola.', 'boletin-express'), $deleted)
+        );
+    }
+
+    private function action_save_settings(): void
+    {
+        check_admin_referer('bexp_save_settings_nonce', 'bexp_nonce');
+
+        $previous_interval = (int) $this->options->get('cron_interval_minutes', 5);
+
+        $accent_color = isset($_POST['accent_color']) ? sanitize_hex_color((string) wp_unslash($_POST['accent_color'])) : '#2563eb';
+        $logo_url = isset($_POST['logo_url']) ? esc_url_raw(trim((string) wp_unslash($_POST['logo_url']))) : '';
+        $sender_email = isset($_POST['sender_email']) ? sanitize_email((string) wp_unslash($_POST['sender_email'])) : '';
+
+        $allowed_categories = isset($_POST['allowed_categories']) && is_array($_POST['allowed_categories'])
+            ? array_values(array_unique(array_filter(array_map('absint', wp_unslash($_POST['allowed_categories'])))))
+            : [];
+
+        $excluded_categories = isset($_POST['excluded_categories']) && is_array($_POST['excluded_categories'])
+            ? array_values(array_unique(array_filter(array_map('absint', wp_unslash($_POST['excluded_categories'])))))
+            : [];
+
+        $new_interval = max(1, min(60, isset($_POST['cron_interval_minutes']) ? (int) $_POST['cron_interval_minutes'] : 5));
+
+        $updated = [
+            'accent_color'             => $accent_color ?: '#2563eb',
+            'logo_url'                 => $logo_url,
+            'form_title'               => isset($_POST['form_title']) ? sanitize_text_field((string) wp_unslash($_POST['form_title'])) : '',
+            'form_description'         => isset($_POST['form_description']) ? sanitize_text_field((string) wp_unslash($_POST['form_description'])) : '',
+            'form_name_placeholder'    => isset($_POST['form_name_placeholder']) ? sanitize_text_field((string) wp_unslash($_POST['form_name_placeholder'])) : '',
+            'form_email_placeholder'   => isset($_POST['form_email_placeholder']) ? sanitize_text_field((string) wp_unslash($_POST['form_email_placeholder'])) : '',
+            'form_button_text'         => isset($_POST['form_button_text']) ? sanitize_text_field((string) wp_unslash($_POST['form_button_text'])) : __('Suscribirme', 'boletin-express'),
+            'double_opt_in'            => !empty($_POST['double_opt_in']),
+            'allowed_categories'       => $allowed_categories,
+            'excluded_categories'      => $excluded_categories,
+            'excerpt_words'            => max(10, min(150, isset($_POST['excerpt_words']) ? (int) $_POST['excerpt_words'] : 35)),
+            'batch_size'               => max(1, min(100, isset($_POST['batch_size']) ? (int) $_POST['batch_size'] : 15)),
+            'cron_interval_minutes'    => $new_interval,
+            'sender_name'              => isset($_POST['sender_name']) ? sanitize_text_field((string) wp_unslash($_POST['sender_name'])) : '',
+            'sender_email'             => is_email($sender_email) ? $sender_email : '',
+            'delete_data_on_uninstall' => !empty($_POST['delete_data_on_uninstall']),
+        ];
+
+        $this->options->update($updated);
+
+        if ($new_interval !== $previous_interval) {
+            $this->cron->reschedule();
+        }
+
+        $this->redirect_with_notice('settings', 'success', __('Configuración guardada correctamente.', 'boletin-express'));
+    }
+
+    private function action_check_updates(): void
+    {
+        check_admin_referer('bexp_check_updates_nonce', 'bexp_nonce');
+
+        $remote = $this->updater->force_check();
+        if ($remote === null) {
+            $this->redirect_with_notice(
+                'updates',
+                'error',
+                __('No se pudo consultar el archivo info.json en GitHub. Verifica tu conexión o el repositorio.', 'boletin-express')
+            );
+        }
+
+        $remote_version = sanitize_text_field((string) $remote->version);
+        if (version_compare(BEXP_VERSION, $remote_version, '<')) {
+            $this->redirect_with_notice(
+                'updates',
+                'info',
+                sprintf(__('¡Nueva versión %s disponible! Puedes actualizar desde Plugins.', 'boletin-express'), $remote_version)
+            );
+        }
+
+        $this->redirect_with_notice(
+            'updates',
+            'success',
+            sprintf(__('Boletín Express está actualizado (versión %s).', 'boletin-express'), BEXP_VERSION)
+        );
+    }
+
+    private function redirect_with_notice(string $tab, string $type, string $message): never
+    {
+        set_transient(
+            'bexp_admin_notice_' . get_current_user_id(),
+            ['type' => $type, 'message' => $message],
+            60
+        );
+
+        wp_safe_redirect($this->tab_url($tab));
+        exit;
+    }
+
+    /**
+     * @return array{type: string, message: string}|null
+     */
+    private function consume_notice(): ?array
+    {
+        $key = 'bexp_admin_notice_' . get_current_user_id();
+        $notice = get_transient($key);
+        if (is_array($notice) && isset($notice['type'], $notice['message'])) {
+            delete_transient($key);
+            return [
+                'type'    => (string) $notice['type'],
+                'message' => (string) $notice['message'],
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array{imported: int, updated: int, duplicates: int, invalid: int, total: int} $summary
+     */
+    private function store_import_summary(array $summary): void
+    {
+        set_transient('bexp_import_summary_' . get_current_user_id(), $summary, 120);
+    }
+
+    /**
+     * @return array{imported: int, updated: int, duplicates: int, invalid: int, total: int}|null
+     */
+    private function consume_import_summary(): ?array
+    {
+        $key = 'bexp_import_summary_' . get_current_user_id();
+        $summary = get_transient($key);
+        if (is_array($summary) && isset($summary['total'])) {
+            delete_transient($key);
+            return [
+                'imported'   => (int) ($summary['imported'] ?? 0),
+                'updated'    => (int) ($summary['updated'] ?? 0),
+                'duplicates' => (int) ($summary['duplicates'] ?? 0),
+                'invalid'    => (int) ($summary['invalid'] ?? 0),
+                'total'      => (int) ($summary['total'] ?? 0),
+            ];
+        }
+
+        return null;
+    }
+}

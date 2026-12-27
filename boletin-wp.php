@@ -3,7 +3,7 @@
  * Plugin Name:       Boletin WP
  * Plugin URI:        https://github.com/AbelDM/BoletinWP
  * Description:       Constructor Visual de Formularios Drag & Drop + Boletín Automático de Entradas con cola WP-Cron e importación/exportación CSV, JSON y TXT.
- * Version:           2.3.0
+ * Version:           2.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Abel Daza
@@ -36,7 +36,7 @@ if (!function_exists('str_starts_with')) {
     }
 }
 
-define('BEXP_VERSION', '2.3.0');
+define('BEXP_VERSION', '2.4.0');
 define('BEXP_DB_VERSION', '2.0.0');
 define('BEXP_PLUGIN_FILE', __FILE__);
 define('BEXP_PLUGIN_DIR', plugin_dir_path(__FILE__));

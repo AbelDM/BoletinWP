@@ -33,13 +33,25 @@ final class NewsletterDesignerTab
     public function render(): void
     {
         $settings = $this->options->all();
+        $enabled_types = is_array($settings['enabled_post_types'] ?? null) && $settings['enabled_post_types'] !== []
+            ? array_map('sanitize_key', $settings['enabled_post_types'])
+            : ['post'];
+
         $recent_posts = get_posts([
-            'post_type'      => 'post',
+            'post_type'      => $enabled_types,
             'post_status'    => 'publish',
-            'posts_per_page' => 15,
+            'posts_per_page' => 20,
             'orderby'        => 'date',
             'order'          => 'DESC',
         ]);
+
+        $weight_options = [
+            '400' => __('Normal (400)', 'boletin-express'),
+            '500' => __('Medio (500)', 'boletin-express'),
+            '600' => __('Semi-negrita (600)', 'boletin-express'),
+            '700' => __('Negrita (700)', 'boletin-express'),
+            '800' => __('Extra (800)', 'boletin-express'),
+        ];
 
         $admin_email = (string) get_option('admin_email', '');
         $sender_name = (string) ($settings['sender_name'] ?? get_bloginfo('name'));
@@ -64,8 +76,12 @@ final class NewsletterDesignerTab
                         <select id="bexp-d-post" name="preview_post_id" data-bexp-live>
                             <option value="0"><?php esc_html_e('— Entrada de ejemplo —', 'boletin-express'); ?></option>
                             <?php foreach ($recent_posts as $p) : ?>
+                                <?php
+                                $pto = get_post_type_object($p->post_type);
+                                $pt_label = ($pto && !empty($pto->labels->singular_name)) ? (string) $pto->labels->singular_name : $p->post_type;
+                                ?>
                                 <option value="<?php echo esc_attr((string) $p->ID); ?>" <?php selected($first_post_id, $p->ID); ?>>
-                                    <?php echo esc_html(get_the_title($p)); ?>
+                                    <?php echo esc_html('[' . $pt_label . '] ' . get_the_title($p)); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -73,19 +89,19 @@ final class NewsletterDesignerTab
                 </div>
 
                 <div class="bexp-designer-section">
-                    <h3><?php esc_html_e('1. Cabecera del correo', 'boletin-express'); ?></h3>
+                    <h3><?php esc_html_e('1. Cabecera, Logo, Título y Descripción', 'boletin-express'); ?></h3>
                     <div class="bexp-inspector-group">
-                        <label><?php esc_html_e('URL del logo (vacío = nombre del sitio)', 'boletin-express'); ?></label>
+                        <label><?php esc_html_e('URL del logo (opcional)', 'boletin-express'); ?></label>
                         <input type="url" name="logo_url" value="<?php echo esc_attr((string) $settings['logo_url']); ?>" placeholder="https://tusitio.com/logo.png" data-bexp-live />
                     </div>
                     <div class="bexp-designer-row2">
                         <div class="bexp-inspector-group">
-                            <label><?php esc_html_e('Fondo cabecera', 'boletin-express'); ?></label>
-                            <input type="color" name="email_header_bg" value="<?php echo esc_attr((string) $settings['email_header_bg']); ?>" data-bexp-live />
+                            <label><?php esc_html_e('Alto del logo (px)', 'boletin-express'); ?></label>
+                            <input type="number" name="email_logo_height" min="20" max="180" value="<?php echo esc_attr((string) ((int) $settings['email_logo_height'])); ?>" data-bexp-live />
                         </div>
                         <div class="bexp-inspector-group">
-                            <label><?php esc_html_e('Color texto', 'boletin-express'); ?></label>
-                            <input type="color" name="email_header_text_color" value="<?php echo esc_attr((string) $settings['email_header_text_color']); ?>" data-bexp-live />
+                            <label><?php esc_html_e('Fondo cabecera', 'boletin-express'); ?></label>
+                            <input type="color" name="email_header_bg" value="<?php echo esc_attr((string) $settings['email_header_bg']); ?>" data-bexp-live />
                         </div>
                     </div>
                     <div class="bexp-inspector-group">
@@ -97,8 +113,48 @@ final class NewsletterDesignerTab
                         </select>
                     </div>
                     <div class="bexp-inspector-group">
-                        <label><?php esc_html_e('Subtítulo de cabecera (opcional)', 'boletin-express'); ?></label>
-                        <input type="text" name="email_header_subtitle" value="<?php echo esc_attr((string) $settings['email_header_subtitle']); ?>" placeholder="<?php esc_attr_e('Boletín de novedades', 'boletin-express'); ?>" data-bexp-live />
+                        <label><?php esc_html_e('Título del boletín (cabecera)', 'boletin-express'); ?></label>
+                        <input type="text" name="email_header_title" value="<?php echo esc_attr((string) $settings['email_header_title']); ?>" placeholder="<?php echo esc_attr((string) get_bloginfo('name')); ?>" data-bexp-live />
+                    </div>
+                    <div class="bexp-designer-row3">
+                        <div class="bexp-inspector-group">
+                            <label><?php esc_html_e('Color', 'boletin-express'); ?></label>
+                            <input type="color" name="email_header_title_color" value="<?php echo esc_attr((string) $settings['email_header_title_color']); ?>" data-bexp-live />
+                        </div>
+                        <div class="bexp-inspector-group">
+                            <label><?php esc_html_e('Tamaño (px)', 'boletin-express'); ?></label>
+                            <input type="number" name="email_header_title_size" min="14" max="42" value="<?php echo esc_attr((string) ((int) $settings['email_header_title_size'])); ?>" data-bexp-live />
+                        </div>
+                        <div class="bexp-inspector-group">
+                            <label><?php esc_html_e('Grosor', 'boletin-express'); ?></label>
+                            <select name="email_header_title_weight" data-bexp-live>
+                                <?php foreach ($weight_options as $wk => $wl) : ?>
+                                    <option value="<?php echo esc_attr($wk); ?>" <?php selected((string) $settings['email_header_title_weight'], $wk); ?>><?php echo esc_html($wl); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="bexp-inspector-group">
+                        <label><?php esc_html_e('Descripción del boletín (cabecera)', 'boletin-express'); ?></label>
+                        <input type="text" name="email_header_subtitle" value="<?php echo esc_attr((string) $settings['email_header_subtitle']); ?>" placeholder="<?php esc_attr_e('Resumen semanal de novedades, eventos y convocatorias', 'boletin-express'); ?>" data-bexp-live />
+                    </div>
+                    <div class="bexp-designer-row3">
+                        <div class="bexp-inspector-group">
+                            <label><?php esc_html_e('Color', 'boletin-express'); ?></label>
+                            <input type="color" name="email_header_desc_color" value="<?php echo esc_attr((string) $settings['email_header_desc_color']); ?>" data-bexp-live />
+                        </div>
+                        <div class="bexp-inspector-group">
+                            <label><?php esc_html_e('Tamaño (px)', 'boletin-express'); ?></label>
+                            <input type="number" name="email_header_desc_size" min="11" max="24" value="<?php echo esc_attr((string) ((int) $settings['email_header_desc_size'])); ?>" data-bexp-live />
+                        </div>
+                        <div class="bexp-inspector-group">
+                            <label><?php esc_html_e('Grosor', 'boletin-express'); ?></label>
+                            <select name="email_header_desc_weight" data-bexp-live>
+                                <?php foreach ($weight_options as $wk => $wl) : ?>
+                                    <option value="<?php echo esc_attr($wk); ?>" <?php selected((string) $settings['email_header_desc_weight'], $wk); ?>><?php echo esc_html($wl); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -145,7 +201,13 @@ final class NewsletterDesignerTab
                     <div class="bexp-inspector-group">
                         <label>
                             <input type="checkbox" name="email_show_featured_image" value="1" <?php checked(!empty($settings['email_show_featured_image'])); ?> data-bexp-live />
-                            <?php esc_html_e('Mostrar imagen destacada de la entrada', 'boletin-express'); ?>
+                            <?php esc_html_e('Mostrar imagen destacada de la publicación', 'boletin-express'); ?>
+                        </label>
+                    </div>
+                    <div class="bexp-inspector-group">
+                        <label>
+                            <input type="checkbox" name="email_show_type_badge" value="1" <?php checked(!empty($settings['email_show_type_badge'])); ?> data-bexp-live />
+                            <?php esc_html_e('Mostrar insignia del tipo de contenido (Evento, Audio, Convocatoria...)', 'boletin-express'); ?>
                         </label>
                     </div>
                 </div>

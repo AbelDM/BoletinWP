@@ -121,7 +121,7 @@ final class Plugin
         $updater->register();
 
         if (is_admin()) {
-            $post_metabox = new PostMetabox($this->subscribers, $this->queue, $this->mailer);
+            $post_metabox = new PostMetabox($this->options, $this->subscribers, $this->queue, $this->mailer);
             $post_metabox->register();
 
             $import_export = new ImportExportService($this->subscribers);

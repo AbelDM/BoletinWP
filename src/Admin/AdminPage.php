@@ -564,6 +564,13 @@ final class AdminPage
             ? array_values(array_unique(array_filter(array_map('absint', wp_unslash($_POST['excluded_categories'])))))
             : [];
 
+        $enabled_post_types = isset($_POST['enabled_post_types']) && is_array($_POST['enabled_post_types'])
+            ? array_values(array_unique(array_filter(array_map('sanitize_key', wp_unslash($_POST['enabled_post_types'])))))
+            : ['post'];
+        if ($enabled_post_types === []) {
+            $enabled_post_types = ['post'];
+        }
+
         $new_interval = max(1, min(60, isset($_POST['cron_interval_minutes']) ? (int) $_POST['cron_interval_minutes'] : 5));
 
         $valid_weights = ['400', '500', '600', '700', '800'];
@@ -593,6 +600,7 @@ final class AdminPage
             'form_email_placeholder'   => isset($_POST['form_email_placeholder']) ? sanitize_text_field((string) wp_unslash($_POST['form_email_placeholder'])) : '',
             'form_button_text'         => isset($_POST['form_button_text']) ? sanitize_text_field((string) wp_unslash($_POST['form_button_text'])) : __('Suscribirme', 'boletin-express'),
             'double_opt_in'            => !empty($_POST['double_opt_in']),
+            'enabled_post_types'       => $enabled_post_types,
             'allowed_categories'       => $allowed_categories,
             'excluded_categories'      => $excluded_categories,
             'excerpt_words'            => max(10, min(150, isset($_POST['excerpt_words']) ? (int) $_POST['excerpt_words'] : 35)),
@@ -624,12 +632,29 @@ final class AdminPage
             ? sanitize_key((string) wp_unslash($_POST['email_btn_align']))
             : 'left';
 
+        $valid_weights = ['400', '500', '600', '700', '800'];
+        $h_title_weight = isset($_POST['email_header_title_weight']) && in_array((string) wp_unslash($_POST['email_header_title_weight']), $valid_weights, true)
+            ? (string) wp_unslash($_POST['email_header_title_weight'])
+            : '700';
+        $h_desc_weight = isset($_POST['email_header_desc_weight']) && in_array((string) wp_unslash($_POST['email_header_desc_weight']), $valid_weights, true)
+            ? (string) wp_unslash($_POST['email_header_desc_weight'])
+            : '400';
+
         $this->options->update([
             'logo_url'                  => isset($_POST['logo_url']) ? esc_url_raw(trim((string) wp_unslash($_POST['logo_url']))) : '',
+            'email_logo_height'         => max(20, min(180, isset($_POST['email_logo_height']) ? (int) $_POST['email_logo_height'] : 48)),
             'email_header_bg'           => (isset($_POST['email_header_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_header_bg'])) : '#2563eb') ?: '#2563eb',
             'email_header_text_color'   => (isset($_POST['email_header_text_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_header_text_color'])) : '#ffffff') ?: '#ffffff',
             'email_header_align'        => $header_align,
+            'email_header_title'        => isset($_POST['email_header_title']) ? sanitize_text_field((string) wp_unslash($_POST['email_header_title'])) : '',
+            'email_header_title_color'  => (isset($_POST['email_header_title_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_header_title_color'])) : '#ffffff') ?: '#ffffff',
+            'email_header_title_size'   => max(14, min(42, isset($_POST['email_header_title_size']) ? (int) $_POST['email_header_title_size'] : 22)),
+            'email_header_title_weight' => $h_title_weight,
             'email_header_subtitle'     => isset($_POST['email_header_subtitle']) ? sanitize_text_field((string) wp_unslash($_POST['email_header_subtitle'])) : '',
+            'email_header_desc_color'   => (isset($_POST['email_header_desc_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_header_desc_color'])) : '#e0e7ff') ?: '#e0e7ff',
+            'email_header_desc_size'    => max(11, min(24, isset($_POST['email_header_desc_size']) ? (int) $_POST['email_header_desc_size'] : 14)),
+            'email_header_desc_weight'  => $h_desc_weight,
+            'email_show_type_badge'     => !empty($_POST['email_show_type_badge']),
             'email_outer_bg'            => (isset($_POST['email_outer_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_outer_bg'])) : '#f3f4f6') ?: '#f3f4f6',
             'email_card_bg'             => (isset($_POST['email_card_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_card_bg'])) : '#ffffff') ?: '#ffffff',
             'email_card_radius'         => max(0, min(28, isset($_POST['email_card_radius']) ? (int) $_POST['email_card_radius'] : 12)),

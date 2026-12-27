@@ -43,29 +43,48 @@ final class PostPublisher
     }
 
     /**
+     * Retorna los tipos de contenido (CPTs) habilitados para envío automático.
+     *
+     * @return list<string>
+     */
+    public function enabled_post_types(): array
+    {
+        $raw = $this->options->get('enabled_post_types', ['post']);
+        if (!is_array($raw) || $raw === []) {
+            return ['post'];
+        }
+
+        $clean = array_values(array_unique(array_filter(array_map('sanitize_key', $raw))));
+
+        return $clean !== [] ? $clean : ['post'];
+    }
+
+    /**
      * Registra los post meta para compatibilidad con el editor de bloques y REST API.
      */
     public function register_post_meta(): void
     {
-        register_post_meta(
-            'post',
-            self::META_SKIP,
-            [
-                'show_in_rest'  => true,
-                'single'        => true,
-                'type'          => 'boolean',
-                'default'       => false,
-                'auth_callback' => static fn (): bool => current_user_can('edit_posts'),
-            ]
-        );
+        foreach ($this->enabled_post_types() as $post_type) {
+            register_post_meta(
+                $post_type,
+                self::META_SKIP,
+                [
+                    'show_in_rest'  => true,
+                    'single'        => true,
+                    'type'          => 'boolean',
+                    'default'       => false,
+                    'auth_callback' => static fn (): bool => current_user_can('edit_posts'),
+                ]
+            );
+        }
     }
 
     /**
-     * Detecta la primera publicación de una entrada y encola los correos para suscriptores activos.
+     * Detecta la primera publicación de un contenido habilitado y encola los correos para suscriptores activos.
      */
     public function on_transition_post_status(string $new_status, string $old_status, \WP_Post $post): void
     {
-        if ($post->post_type !== 'post') {
+        if (!in_array($post->post_type, $this->enabled_post_types(), true)) {
             return;
         }
 
@@ -131,10 +150,16 @@ final class PostPublisher
     }
 
     /**
-     * Evalúa si la entrada pertenece a las categorías permitidas y no a las excluidas.
+     * Evalúa si el contenido pertenece a las categorías permitidas y no a las excluidas.
+     * Solo se aplica a tipos de contenido que usan la taxonomía estándar "category".
      */
     public function matches_category_rules(int $post_id): bool
     {
+        $post_type = get_post_type($post_id);
+        if (!is_string($post_type) || !is_object_in_taxonomy($post_type, 'category')) {
+            return true;
+        }
+
         $post_categories = wp_get_post_categories($post_id, ['fields' => 'ids']);
         $post_categories = array_map('intval', is_array($post_categories) ? $post_categories : []);
 

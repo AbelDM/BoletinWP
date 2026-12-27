@@ -91,6 +91,30 @@ final class EmailTemplate
         $card_radius = (int) $cfg['card_radius'];
         $btn_radius = (int) $cfg['btn_radius'];
         $title_size = (int) $cfg['title_size'];
+        $logo_height = (int) $cfg['logo_height'];
+
+        $header_title = (string) $cfg['header_title'];
+        if ($header_title === '' && $logo_url === '') {
+            $header_title = $site_name;
+        }
+
+        $type_badge = '';
+        if (!empty($cfg['show_type_badge'])) {
+            $pt_obj = get_post_type_object($post->post_type);
+            $singular = ($pt_obj && !empty($pt_obj->labels->singular_name))
+                ? (string) $pt_obj->labels->singular_name
+                : __('Publicación', 'boletin-express');
+            $type_badge = sprintf(__('Nuevo: %s', 'boletin-express'), $singular);
+        }
+
+        /**
+         * Permite que otros plugins (Eventos, Convocatorias, Audios) inyecten
+         * metadatos HTML adicionales dentro del cuerpo del correo.
+         *
+         * @param string   $extra_html HTML adicional (vacío por defecto).
+         * @param \WP_Post $post       Publicación que se está enviando.
+         */
+        $extra_meta_html = (string) apply_filters('bexp_email_extra_meta', '', $post);
 
         ob_start();
         ?>
@@ -121,15 +145,20 @@ final class EmailTemplate
 
                     <tr>
                         <td style="background-color:<?php echo esc_attr((string) $cfg['header_bg']); ?>;padding:24px 32px;text-align:<?php echo esc_attr($header_align); ?>;">
-                            <a href="<?php echo esc_url($site_url); ?>" style="text-decoration:none;color:<?php echo esc_attr((string) $cfg['header_text_color']); ?>;display:inline-block;">
-                                <?php if ($logo_url !== '') : ?>
-                                    <img src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($site_name); ?>" style="max-height:48px;width:auto;display:block;border:0;<?php echo $header_align === 'center' ? 'margin:0 auto;' : ($header_align === 'right' ? 'margin-left:auto;' : ''); ?>" />
-                                <?php else : ?>
-                                    <span style="font-size:21px;font-weight:700;color:<?php echo esc_attr((string) $cfg['header_text_color']); ?>;letter-spacing:-0.01em;"><?php echo esc_html($site_name); ?></span>
-                                <?php endif; ?>
-                            </a>
+                            <?php if ($logo_url !== '') : ?>
+                                <a href="<?php echo esc_url($site_url); ?>" style="text-decoration:none;display:inline-block;">
+                                    <img src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($site_name); ?>" style="max-height:<?php echo esc_attr((string) $logo_height); ?>px;height:<?php echo esc_attr((string) $logo_height); ?>px;width:auto;display:block;border:0;<?php echo $header_align === 'center' ? 'margin:0 auto;' : ($header_align === 'right' ? 'margin-left:auto;' : ''); ?>" />
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($header_title !== '') : ?>
+                                <div style="margin-top:<?php echo $logo_url !== '' ? '10px' : '0'; ?>;">
+                                    <a href="<?php echo esc_url($site_url); ?>" style="text-decoration:none;font-size:<?php echo esc_attr((string) ((int) $cfg['header_title_size'])); ?>px;font-weight:<?php echo esc_attr((string) $cfg['header_title_weight']); ?>;color:<?php echo esc_attr((string) $cfg['header_title_color']); ?>;line-height:1.25;letter-spacing:-0.01em;">
+                                        <?php echo esc_html($header_title); ?>
+                                    </a>
+                                </div>
+                            <?php endif; ?>
                             <?php if ((string) $cfg['header_subtitle'] !== '') : ?>
-                                <div style="margin-top:6px;font-size:13px;color:<?php echo esc_attr((string) $cfg['header_text_color']); ?>;opacity:0.9;">
+                                <div style="margin-top:6px;font-size:<?php echo esc_attr((string) ((int) $cfg['header_desc_size'])); ?>px;font-weight:<?php echo esc_attr((string) $cfg['header_desc_weight']); ?>;color:<?php echo esc_attr((string) $cfg['header_desc_color']); ?>;line-height:1.45;">
                                     <?php echo esc_html((string) $cfg['header_subtitle']); ?>
                                 </div>
                             <?php endif; ?>
@@ -156,11 +185,25 @@ final class EmailTemplate
 
                     <tr>
                         <td style="padding:22px 32px 28px;">
+                            <?php if ($type_badge !== '') : ?>
+                                <div style="margin:0 0 10px;">
+                                    <span style="display:inline-block;padding:4px 10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;border-radius:9999px;background-color:#eff6ff;color:<?php echo esc_attr((string) $cfg['btn_bg']); ?>;">
+                                        <?php echo esc_html($type_badge); ?>
+                                    </span>
+                                </div>
+                            <?php endif; ?>
+
                             <h1 style="margin:0 0 14px;font-size:<?php echo esc_attr((string) $title_size); ?>px;line-height:1.3;font-weight:700;color:<?php echo esc_attr((string) $cfg['title_color']); ?>;">
                                 <a href="<?php echo esc_url($post_url); ?>" style="color:<?php echo esc_attr((string) $cfg['title_color']); ?>;text-decoration:none;">
                                     <?php echo esc_html($post_title); ?>
                                 </a>
                             </h1>
+
+                            <?php if ($extra_meta_html !== '') : ?>
+                                <div style="margin:0 0 16px;">
+                                    <?php echo wp_kses_post($extra_meta_html); ?>
+                                </div>
+                            <?php endif; ?>
 
                             <?php if ($excerpt !== '') : ?>
                             <p style="margin:0 0 26px;font-size:15px;line-height:1.65;color:<?php echo esc_attr((string) $cfg['text_color']); ?>;">
@@ -243,12 +286,29 @@ final class EmailTemplate
             $logo = $this->get_site_logo_url();
         }
 
+        $valid_weights = ['400', '500', '600', '700', '800'];
+        $h_title_weight = in_array((string) $get('email_header_title_weight', '700'), $valid_weights, true)
+            ? (string) $get('email_header_title_weight', '700')
+            : '700';
+        $h_desc_weight = in_array((string) $get('email_header_desc_weight', '400'), $valid_weights, true)
+            ? (string) $get('email_header_desc_weight', '400')
+            : '400';
+
         return [
             'logo_url'            => $logo,
+            'logo_height'         => max(20, min(180, (int) $get('email_logo_height', 48))),
             'header_bg'           => sanitize_hex_color((string) $get('email_header_bg', $accent)) ?: $accent,
             'header_text_color'   => sanitize_hex_color((string) $get('email_header_text_color', '#ffffff')) ?: '#ffffff',
             'header_align'        => $header_align,
+            'header_title'        => sanitize_text_field((string) $get('email_header_title', '')),
+            'header_title_color'  => sanitize_hex_color((string) $get('email_header_title_color', '#ffffff')) ?: '#ffffff',
+            'header_title_size'   => max(14, min(42, (int) $get('email_header_title_size', 22))),
+            'header_title_weight' => $h_title_weight,
             'header_subtitle'     => sanitize_text_field((string) $get('email_header_subtitle', '')),
+            'header_desc_color'   => sanitize_hex_color((string) $get('email_header_desc_color', '#e0e7ff')) ?: '#e0e7ff',
+            'header_desc_size'    => max(11, min(24, (int) $get('email_header_desc_size', 14))),
+            'header_desc_weight'  => $h_desc_weight,
+            'show_type_badge'     => !empty($get('email_show_type_badge', true)),
             'outer_bg'            => sanitize_hex_color((string) $get('email_outer_bg', '#f3f4f6')) ?: '#f3f4f6',
             'card_bg'             => sanitize_hex_color((string) $get('email_card_bg', '#ffffff')) ?: '#ffffff',
             'card_radius'         => max(0, min(28, (int) $get('email_card_radius', 12))),

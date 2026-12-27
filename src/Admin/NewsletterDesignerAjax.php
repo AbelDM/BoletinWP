@@ -156,10 +156,19 @@ final class NewsletterDesignerAjax
     {
         $keys = [
             'logo_url',
+            'email_logo_height',
             'email_header_bg',
             'email_header_text_color',
             'email_header_align',
+            'email_header_title',
+            'email_header_title_color',
+            'email_header_title_size',
+            'email_header_title_weight',
             'email_header_subtitle',
+            'email_header_desc_color',
+            'email_header_desc_size',
+            'email_header_desc_weight',
+            'email_show_type_badge',
             'email_outer_bg',
             'email_card_bg',
             'email_card_radius',
@@ -184,7 +193,7 @@ final class NewsletterDesignerAjax
         foreach ($keys as $key) {
             if (isset($_POST[$key])) {
                 $val = wp_unslash($_POST[$key]);
-                $overrides[$key] = $key === 'email_show_featured_image'
+                $overrides[$key] = in_array($key, ['email_show_featured_image', 'email_show_type_badge'], true)
                     ? ($val === '1' || $val === 'true')
                     : sanitize_text_field((string) $val);
             }

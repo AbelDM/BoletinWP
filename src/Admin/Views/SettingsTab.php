@@ -32,6 +32,12 @@ final class SettingsTab
         $categories = get_categories(['hide_empty' => false, 'orderby' => 'name', 'order' => 'ASC']);
         $allowed = is_array($settings['allowed_categories'] ?? null) ? array_map('intval', $settings['allowed_categories']) : [];
         $excluded = is_array($settings['excluded_categories'] ?? null) ? array_map('intval', $settings['excluded_categories']) : [];
+
+        $public_types = get_post_types(['public' => true], 'objects');
+        unset($public_types['attachment']);
+        $enabled_post_types = is_array($settings['enabled_post_types'] ?? null) && $settings['enabled_post_types'] !== []
+            ? array_map('sanitize_key', $settings['enabled_post_types'])
+            : ['post'];
         ?>
         <form method="post" class="bexp-settings-form">
             <?php wp_nonce_field('bexp_save_settings_nonce', 'bexp_nonce'); ?>
@@ -198,6 +204,22 @@ final class SettingsTab
                         <td>
                             <input type="number" id="bexp-cron-interval" name="cron_interval_minutes" min="1" max="60" value="<?php echo esc_attr((string) ((int) $settings['cron_interval_minutes'])); ?>" class="small-text" />
                             <span><?php esc_html_e('minutos entre lotes (recomendado: 5)', 'boletin-express'); ?></span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?php esc_html_e('Tipos de contenido (CPTs) que se envían al boletín', 'boletin-express'); ?></th>
+                        <td>
+                            <div class="bexp-cat-grid">
+                                <?php foreach ($public_types as $pt_slug => $pt_obj) : ?>
+                                    <label>
+                                        <input type="checkbox" name="enabled_post_types[]" value="<?php echo esc_attr((string) $pt_slug); ?>" <?php checked(in_array((string) $pt_slug, $enabled_post_types, true)); ?> />
+                                        <span><?php echo esc_html((string) $pt_obj->labels->name); ?> <code>(<?php echo esc_html((string) $pt_slug); ?>)</code></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <p class="description">
+                                <?php esc_html_e('Se detectan automáticamente tus plugins de Eventos, Convocatorias, Audios, Publicaciones y Entradas. Marca los que desees enviar automáticamente al boletín.', 'boletin-express'); ?>
+                            </p>
                         </td>
                     </tr>
                     <tr>

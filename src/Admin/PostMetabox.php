@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace BoletinExpress\Admin;
 
 use BoletinExpress\Automation\PostPublisher;
+use BoletinExpress\Core\Options;
 use BoletinExpress\Database\QueueRepository;
 use BoletinExpress\Database\SubscriberRepository;
 use BoletinExpress\Mail\Mailer;
@@ -18,18 +19,38 @@ defined('ABSPATH') || exit;
 
 final class PostMetabox
 {
+    private Options $options;
     private SubscriberRepository $subscribers;
     private QueueRepository $queue;
     private Mailer $mailer;
 
     public function __construct(
+        Options $options,
         SubscriberRepository $subscribers,
         QueueRepository $queue,
         Mailer $mailer
     ) {
+        $this->options = $options;
         $this->subscribers = $subscribers;
         $this->queue = $queue;
         $this->mailer = $mailer;
+    }
+
+    /**
+     * Retorna los tipos de contenido habilitados para mostrar el metabox.
+     *
+     * @return list<string>
+     */
+    private function enabled_post_types(): array
+    {
+        $raw = $this->options->get('enabled_post_types', ['post']);
+        if (!is_array($raw) || $raw === []) {
+            return ['post'];
+        }
+
+        $clean = array_values(array_unique(array_filter(array_map('sanitize_key', $raw))));
+
+        return $clean !== [] ? $clean : ['post'];
     }
 
     /**
@@ -38,13 +59,13 @@ final class PostMetabox
     public function register(): void
     {
         add_action('add_meta_boxes', [$this, 'add_meta_box']);
-        add_action('save_post_post', [$this, 'save_meta_box'], 10, 2);
+        add_action('save_post', [$this, 'save_meta_box'], 10, 2);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
         add_action('wp_ajax_bexp_send_test_email', [$this, 'handle_send_test_email']);
     }
 
     /**
-     * Registra el metabox en la barra lateral del editor de entradas.
+     * Registra el metabox en la barra lateral de todos los tipos de contenido habilitados.
      */
     public function add_meta_box(): void
     {
@@ -52,14 +73,14 @@ final class PostMetabox
             'bexp_post_metabox',
             __('Boletin WP', 'boletin-express'),
             [$this, 'render_meta_box'],
-            'post',
+            $this->enabled_post_types(),
             'side',
             'default'
         );
     }
 
     /**
-     * Encola los assets del metabox únicamente en las pantallas de edición de entradas.
+     * Encola los assets del metabox en las pantallas de edición de los tipos habilitados.
      */
     public function enqueue_assets(string $hook_suffix): void
     {
@@ -68,7 +89,7 @@ final class PostMetabox
         }
 
         $screen = get_current_screen();
-        if ($screen === null || $screen->post_type !== 'post') {
+        if ($screen === null || !in_array($screen->post_type, $this->enabled_post_types(), true)) {
             return;
         }
 
@@ -197,6 +218,10 @@ final class PostMetabox
      */
     public function save_meta_box(int $post_id, \WP_Post $post): void
     {
+        if (!in_array($post->post_type, $this->enabled_post_types(), true)) {
+            return;
+        }
+
         if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
             return;
         }
@@ -241,9 +266,9 @@ final class PostMetabox
         }
 
         $post = get_post($post_id);
-        if (!$post instanceof \WP_Post || $post->post_type !== 'post') {
+        if (!$post instanceof \WP_Post || !in_array($post->post_type, $this->enabled_post_types(), true)) {
             wp_send_json_error(
-                ['message' => __('Guarda primero un borrador de la entrada antes de enviar el correo de prueba.', 'boletin-express')],
+                ['message' => __('Guarda primero un borrador antes de enviar el correo de prueba.', 'boletin-express')],
                 404
             );
         }

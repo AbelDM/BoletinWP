@@ -1,0 +1,423 @@
+/* Boletin WP — Constructor Visual Drag & Drop + Encuestas + Plantillas */
+
+.bexp-template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.bexp-template-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    background: #f9fafb;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bexp-template-card:hover {
+    border-color: #2563eb;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+    background: #ffffff;
+}
+
+.bexp-template-card h3 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.bexp-template-card p {
+    margin: 0 0 auto;
+    font-size: 13px;
+    color: #50575e;
+}
+
+.bexp-template-cat {
+    align-self: flex-start;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+/* Builder Shell */
+.bexp-builder-shell {
+    background: #f0f0f1;
+    border: 1px solid #dcdcde;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.bexp-builder-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #1e293b;
+    color: #ffffff;
+}
+
+.bexp-builder-topbar-left,
+.bexp-builder-topbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.bexp-b-title-input {
+    min-width: 240px;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+.bexp-shortcode-pill {
+    background: #334155;
+    color: #e2e8f0;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.bexp-save-status {
+    font-size: 12px;
+    color: #86efac;
+}
+
+.bexp-builder-workspace {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr) 310px;
+    min-height: 640px;
+}
+
+@media (max-width: 1180px) {
+    .bexp-builder-workspace {
+        grid-template-columns: 1fr;
+    }
+}
+
+.bexp-builder-left,
+.bexp-builder-right {
+    background: #ffffff;
+    padding: 14px;
+    overflow-y: auto;
+    max-height: 760px;
+}
+
+.bexp-builder-left {
+    border-right: 1px solid #dcdcde;
+}
+
+.bexp-builder-right {
+    border-left: 1px solid #dcdcde;
+}
+
+.bexp-builder-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.bexp-mode-btn {
+    padding: 8px;
+    border: 1px solid #dcdcde;
+    background: #f6f7f7;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bexp-mode-btn.is-active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+}
+
+.bexp-left-pane {
+    display: none;
+}
+
+.bexp-left-pane.is-active {
+    display: block;
+}
+
+.bexp-left-pane h4 {
+    margin: 12px 0 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #646970;
+}
+
+.bexp-palette-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.bexp-palette-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    cursor: grab;
+    text-align: left;
+    transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.bexp-palette-item:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.bexp-palette-item.is-pro {
+    border-left: 3px solid #2563eb;
+}
+
+.bexp-palette-item .dashicons {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+    color: #2563eb;
+}
+
+/* Lienzo central */
+.bexp-builder-canvas-wrap {
+    padding: 20px;
+    overflow-y: auto;
+    max-height: 760px;
+}
+
+.bexp-builder-canvas {
+    min-height: 520px;
+    background: #ffffff;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-content: start;
+}
+
+.bexp-builder-canvas.is-drag-over {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.bexp-canvas-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 80px 20px;
+    color: #646970;
+}
+
+.bexp-canvas-field {
+    position: relative;
+    padding: 12px 14px;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    background: #f9fafb;
+    cursor: pointer;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.bexp-canvas-field.is-full {
+    grid-column: 1 / -1;
+}
+
+.bexp-canvas-field.is-half {
+    grid-column: span 1;
+}
+
+.bexp-canvas-field.is-selected {
+    border-color: #2563eb;
+    background: #ffffff;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+.bexp-canvas-field-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.bexp-canvas-field-title {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.bexp-canvas-field-meta {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.bexp-mini-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #334155;
+    font-weight: 600;
+}
+
+.bexp-mini-tag.is-cl {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.bexp-canvas-preview-box {
+    padding: 7px 10px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.bexp-canvas-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.bexp-canvas-actions button {
+    padding: 2px 7px;
+    font-size: 11px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.bexp-canvas-actions button.is-danger {
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+/* Inspector derecho y ajustes */
+.bexp-inspector-group {
+    margin-bottom: 12px;
+}
+
+.bexp-inspector-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #1f2937;
+}
+
+.bexp-inspector-group input[type="text"],
+.bexp-inspector-group input[type="url"],
+.bexp-inspector-group input[type="number"],
+.bexp-inspector-group select,
+.bexp-inspector-group textarea {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 13px;
+}
+
+.bexp-inspector-section {
+    border-top: 1px solid #e5e7eb;
+    padding-top: 12px;
+    margin-top: 12px;
+}
+
+.bexp-inspector-section h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: #1d4ed8;
+}
+
+/* Entradas y gráficos de encuestas */
+.bexp-entry-unread td {
+    font-weight: 600;
+    background: #f0f9ff !important;
+}
+
+.bexp-notes-list {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bexp-notes-list li {
+    padding: 10px 12px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+.bexp-survey-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.bexp-survey-card {
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #f9fafb;
+}
+
+.bexp-survey-card h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+}
+
+.bexp-nps-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 700;
+    font-size: 12px;
+    margin: 0 0 12px;
+}
+
+.bexp-bar-row {
+    margin-bottom: 8px;
+}
+
+.bexp-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 3px;
+}
+
+.bexp-bar-track {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.bexp-bar-fill {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 9999px;
+}

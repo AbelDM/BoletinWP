@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace BoletinExpress\Admin;
 
+use BoletinExpress\Admin\Views\EntriesTab;
+use BoletinExpress\Admin\Views\FormsTab;
 use BoletinExpress\Admin\Views\ImportExportTab;
 use BoletinExpress\Admin\Views\QueueTab;
 use BoletinExpress\Admin\Views\SettingsTab;
@@ -16,8 +18,12 @@ use BoletinExpress\Admin\Views\SubscribersTab;
 use BoletinExpress\Admin\Views\UpdatesTab;
 use BoletinExpress\Automation\CronProcessor;
 use BoletinExpress\Core\Options;
+use BoletinExpress\Database\EntryRepository;
+use BoletinExpress\Database\FormRepository;
 use BoletinExpress\Database\QueueRepository;
 use BoletinExpress\Database\SubscriberRepository;
+use BoletinExpress\Forms\FieldRegistry;
+use BoletinExpress\Forms\TemplateLibrary;
 use BoletinExpress\Updater\GitHubUpdater;
 
 defined('ABSPATH') || exit;
@@ -27,7 +33,7 @@ final class AdminPage
     public const MENU_SLUG = 'boletin-express';
 
     /** @var list<string> */
-    private const TABS = ['subscribers', 'import-export', 'queue', 'settings', 'updates'];
+    private const TABS = ['forms', 'entries', 'subscribers', 'import-export', 'queue', 'settings', 'updates'];
 
     public function __construct(
         private readonly Options $options,
@@ -35,7 +41,9 @@ final class AdminPage
         private readonly QueueRepository $queue,
         private readonly CronProcessor $cron,
         private readonly ImportExportService $import_export,
-        private readonly GitHubUpdater $updater
+        private readonly GitHubUpdater $updater,
+        private readonly FormRepository $forms,
+        private readonly EntryRepository $entries
     ) {
     }
 
@@ -93,6 +101,21 @@ final class AdminPage
         wp_enqueue_script(
             'bexp-admin',
             BEXP_PLUGIN_URL . 'assets/js/admin.js',
+            [],
+            BEXP_VERSION,
+            true
+        );
+
+        wp_enqueue_style(
+            'bexp-builder',
+            BEXP_PLUGIN_URL . 'assets/css/builder.css',
+            ['bexp-admin'],
+            BEXP_VERSION
+        );
+
+        wp_enqueue_script(
+            'bexp-builder',
+            BEXP_PLUGIN_URL . 'assets/js/builder.js',
             [],
             BEXP_VERSION,
             true
@@ -156,6 +179,24 @@ final class AdminPage
             case 'check_updates':
                 $this->action_check_updates();
                 break;
+            case 'create_from_template':
+                $this->action_create_from_template();
+                break;
+            case 'duplicate_form':
+                $this->action_duplicate_form();
+                break;
+            case 'delete_form':
+                $this->action_delete_form();
+                break;
+            case 'toggle_star_entry':
+                $this->action_toggle_star_entry();
+                break;
+            case 'delete_entry':
+                $this->action_delete_entry();
+                break;
+            case 'add_entry_note':
+                $this->action_add_entry_note();
+                break;
         }
     }
 
@@ -169,12 +210,14 @@ final class AdminPage
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $active_tab = isset($_GET['tab']) ? sanitize_key((string) wp_unslash($_GET['tab'])) : 'subscribers';
+        $active_tab = isset($_GET['tab']) ? sanitize_key((string) wp_unslash($_GET['tab'])) : 'forms';
         if (!in_array($active_tab, self::TABS, true)) {
-            $active_tab = 'subscribers';
+            $active_tab = 'forms';
         }
 
         $tabs = [
+            'forms'         => __('Formularios', 'boletin-express'),
+            'entries'       => __('Entradas y Encuestas', 'boletin-express'),
             'subscribers'   => __('Suscriptores', 'boletin-express'),
             'import-export' => __('Importar / Exportar', 'boletin-express'),
             'queue'         => __('Cola de envíos', 'boletin-express'),
@@ -224,11 +267,13 @@ final class AdminPage
             <div class="bexp-tab-content">
                 <?php
                 match ($active_tab) {
+                    'entries'       => (new EntriesTab($this->forms, $this->entries))->render(),
+                    'subscribers'   => (new SubscribersTab($this->subscribers))->render(),
                     'import-export' => (new ImportExportTab($this->subscribers, $this->import_export))->render($import_summary),
                     'queue'         => (new QueueTab($this->queue))->render(),
                     'settings'      => (new SettingsTab($this->options))->render(),
                     'updates'       => (new UpdatesTab($this->updater))->render(),
-                    default         => (new SubscribersTab($this->subscribers))->render(),
+                    default         => (new FormsTab($this->forms))->render(),
                 };
                 ?>
             </div>
@@ -525,6 +570,95 @@ final class AdminPage
             'success',
             sprintf(__('Boletin WP está actualizado (versión %s).', 'boletin-express'), BEXP_VERSION)
         );
+    }
+
+    private function action_create_from_template(): void
+    {
+        check_admin_referer('bexp_form_action_nonce', 'bexp_nonce');
+
+        $template_key = isset($_POST['template_key']) ? sanitize_key((string) wp_unslash($_POST['template_key'])) : 'blank';
+        $tpl = TemplateLibrary::get($template_key);
+
+        $fields = FieldRegistry::sanitize_fields(is_array($tpl['fields'] ?? null) ? $tpl['fields'] : []);
+        $settings = FieldRegistry::sanitize_settings(is_array($tpl['settings'] ?? null) ? $tpl['settings'] : []);
+
+        $new_id = $this->forms->create((string) $tpl['name'], $fields, $settings, $template_key);
+        if ($new_id > 0) {
+            wp_safe_redirect($this->tab_url('forms', ['builder' => $new_id]));
+            exit;
+        }
+
+        $this->redirect_with_notice('forms', 'error', __('No se pudo crear el formulario desde la plantilla.', 'boletin-express'));
+    }
+
+    private function action_duplicate_form(): void
+    {
+        check_admin_referer('bexp_form_action_nonce', 'bexp_nonce');
+
+        $form_id = isset($_POST['form_id']) ? absint($_POST['form_id']) : 0;
+        if ($form_id > 0 && $this->forms->duplicate($form_id) > 0) {
+            $this->redirect_with_notice('forms', 'success', __('Formulario duplicado correctamente.', 'boletin-express'));
+        }
+
+        $this->redirect_with_notice('forms', 'error', __('No se pudo duplicar el formulario.', 'boletin-express'));
+    }
+
+    private function action_delete_form(): void
+    {
+        check_admin_referer('bexp_form_action_nonce', 'bexp_nonce');
+
+        $form_id = isset($_POST['form_id']) ? absint($_POST['form_id']) : 0;
+        if ($form_id > 0 && $this->forms->delete($form_id)) {
+            $this->redirect_with_notice('forms', 'success', __('Formulario eliminado.', 'boletin-express'));
+        }
+
+        $this->redirect_with_notice('forms', 'error', __('No se pudo eliminar el formulario.', 'boletin-express'));
+    }
+
+    private function action_toggle_star_entry(): void
+    {
+        check_admin_referer('bexp_entry_action_nonce', 'bexp_nonce');
+
+        $entry_id = isset($_POST['entry_id']) ? absint($_POST['entry_id']) : 0;
+        if ($entry_id > 0) {
+            $this->entries->toggle_star($entry_id);
+        }
+
+        $this->redirect_with_notice('entries', 'success', __('Estado de favorita actualizado.', 'boletin-express'));
+    }
+
+    private function action_delete_entry(): void
+    {
+        check_admin_referer('bexp_entry_action_nonce', 'bexp_nonce');
+
+        $entry_id = isset($_POST['entry_id']) ? absint($_POST['entry_id']) : 0;
+        $entry = $entry_id > 0 ? $this->entries->find($entry_id) : null;
+        if ($entry !== null && $this->entries->delete($entry_id)) {
+            $this->forms->increment_entries_count((int) $entry['form_id'], -1);
+            $this->redirect_with_notice('entries', 'success', __('Entrada eliminada.', 'boletin-express'));
+        }
+
+        $this->redirect_with_notice('entries', 'error', __('No se pudo eliminar la entrada.', 'boletin-express'));
+    }
+
+    private function action_add_entry_note(): void
+    {
+        check_admin_referer('bexp_entry_action_nonce', 'bexp_nonce');
+
+        $entry_id = isset($_POST['entry_id']) ? absint($_POST['entry_id']) : 0;
+        $note = isset($_POST['note']) ? (string) wp_unslash($_POST['note']) : '';
+
+        if ($entry_id > 0 && $this->entries->add_note($entry_id, $note) > 0) {
+            set_transient(
+                'bexp_admin_notice_' . get_current_user_id(),
+                ['type' => 'success', 'message' => __('Nota agregada a la entrada.', 'boletin-express')],
+                60
+            );
+            wp_safe_redirect($this->tab_url('entries', ['entry_id' => $entry_id]));
+            exit;
+        }
+
+        $this->redirect_with_notice('entries', 'error', __('No se pudo guardar la nota.', 'boletin-express'));
     }
 
     private function redirect_with_notice(string $tab, string $type, string $message): never

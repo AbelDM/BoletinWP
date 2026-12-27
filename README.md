@@ -1,17 +1,19 @@
-# Boletin WP
+# Boletin WP v2.0.0
 
-Plugin autónomo, ligero y seguro de WordPress (PHP 8.1+) para capturar suscriptores (Nombre y Correo electrónico), enviar automáticamente cada nueva entrada mediante cola WP-Cron e importar/exportar listas en CSV, JSON y TXT.
+Suite todo-en-uno para WordPress (PHP 8.1+): **Constructor Visual de Formularios Drag & Drop estilo WPForms Pro** + **Boletín Automático de Entradas con cola WP-Cron**.
 
-- **Nombre:** Boletin WP
-- **Shortcode:** `[boletin_wp]` *(compatible también con `[boletin_express]`)*
-- **Bloque de Gutenberg:** **Boletin WP**
 - **Autor:** Abel Daza
 - **Soporte WhatsApp:** +51 994447715
-- **Actualizaciones:** `https://github.com/AbelDM/wp-plugins-updates` (`/boletin-express/info.json` y `.zip`) con botón **Buscar actualizaciones** en la lista de Plugins y en el panel interno.
+- **Shortcodes:**
+  - `[boletin_wp]` — Formulario minimalista de suscripción al boletín (Nombre + Correo).
+  - `[boletin_wp_form id="X"]` o `[boletin_wp id="X"]` — Cualquier formulario avanzado creado en el Constructor Visual.
+- **Actualizaciones automáticas:** `https://github.com/AbelDM/wp-plugins-updates` con botón **Buscar actualizaciones** en Plugins y en el panel interno.
 
-## Funcionalidades completas (Fases 1 a 4)
+## Funcionalidades Pro incluidas en v2.0.0
 
-- **Fase 1 (Base de datos, PSR-4 y Frontend):** Autoloader PSR-4 nativo sin Composer, tablas `bexp_subscribers` y `bexp_queue` con `dbDelta()`, shortcode `[boletin_wp]`, bloque dinámico de Gutenberg, envío AJAX sin recarga, honeypot, límite por IP con transients y doble opt-in opcional.
-- **Fase 2 (Automatización y WP-Cron):** Hook `transition_post_status` con protección anti-reenvío (`_bexp_sent_to_newsletter`), filtro de categorías incluidas/excluidas, procesamiento por lotes configurables en WP-Cron con bloqueo anti-concurrencia y metabox lateral en el editor con botón AJAX de correo de prueba.
-- **Fase 3 (Correos responsive y desuscripción en 1 clic):** Plantilla HTML responsive compatible con Gmail, Outlook (VML) y móviles, logo/color personalizable, imagen destacada, extracto configurable, cabecera `List-Unsubscribe` y cancelación en 1 clic sin inicio de sesión (`?bexp_action=unsubscribe&token=XXX`).
-- **Fase 4 (Panel de Administración):** Pestañas **Suscriptores**, **Importar / Exportar** (CSV con vista previa y mapeo, texto Copy/Paste, plantilla CSV de ejemplo y exportación CSV UTF-8 BOM / JSON / TXT), **Cola de envíos**, **Configuración** y **Actualizaciones**.
+1. **Constructor Visual Drag & Drop (3 paneles):** Arrastra y reordena 20 tipos de campos (Texto, Párrafo, Nombre, Correo, Desplegable, Radio, Casillas, Número, Teléfono, URL, Fecha, Subida de archivo segura, Calificación Estrellas, Net Promoter Score 0–10, Escala Likert, Firma Digital en Canvas, Campo Oculto, HTML, Separador y Salto de Página).
+2. **Lógica Condicional y Formularios Multipaso:** Mostrar/ocultar campos dinámicamente según respuestas, formularios divididos en pasos con barra de progreso y **Modo Conversacional** (una pregunta a la vez).
+3. **Biblioteca de Plantillas Prediseñadas:** 8 plantillas listas en 1 clic (Contacto, Suscripción, Encuesta NPS, Cotización condicional, RSVP, Postulación laboral + CV, Onboarding multipaso y En blanco).
+4. **Gestor de Entradas (Entries) y Encuestas:** Vista detallada con firma e imágenes/archivos adjuntos, favoritas, leídas/no leídas, spam, notas internas, exportación CSV (Excel UTF-8 BOM) / JSON y gráficos automáticos de resultados + cálculo de puntaje NPS.
+5. **Notificaciones con Smart Tags, Webhooks, Anti-Spam Pro e Integraciones:** Smart Tags (`{field_id="..."}`, `{all_fields}`, `{form_title}`, `{page_url}`), sincronización directa con suscriptores de Boletin WP, Cloudflare Turnstile / Google reCAPTCHA v2, filtro de palabras bloqueadas, Webhooks firmados (HMAC-SHA256), registro de usuarios WordPress, creación de entradas desde frontend y enlaces de pago (Stripe/PayPal).
+6. **Boletín Automático completo:** Encolado al publicar entradas (`transition_post_status`), WP-Cron por lotes, plantilla HTML responsive con botón VML para Outlook, desuscripción en 1 clic e importación/exportación CSV, JSON y TXT.

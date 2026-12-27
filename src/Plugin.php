@@ -15,9 +15,14 @@ use BoletinExpress\Admin\PostMetabox;
 use BoletinExpress\Automation\CronProcessor;
 use BoletinExpress\Automation\PostPublisher;
 use BoletinExpress\Core\Options;
+use BoletinExpress\Database\EntryRepository;
+use BoletinExpress\Database\FormRepository;
 use BoletinExpress\Database\QueueRepository;
 use BoletinExpress\Database\Schema;
 use BoletinExpress\Database\SubscriberRepository;
+use BoletinExpress\Forms\BuilderAjax;
+use BoletinExpress\Forms\FormRenderer;
+use BoletinExpress\Forms\FormSubmissionHandler;
 use BoletinExpress\Frontend\ActionHandler;
 use BoletinExpress\Frontend\AjaxHandler;
 use BoletinExpress\Frontend\Block;
@@ -40,6 +45,10 @@ final class Plugin
 
     private QueueRepository $queue;
 
+    private FormRepository $forms;
+
+    private EntryRepository $entries;
+
     private EmailTemplate $email_template;
 
     private Mailer $mailer;
@@ -51,6 +60,8 @@ final class Plugin
         $this->options = new Options();
         $this->subscribers = new SubscriberRepository();
         $this->queue = new QueueRepository();
+        $this->forms = new FormRepository();
+        $this->entries = new EntryRepository();
         $this->email_template = new EmailTemplate($this->options);
         $this->mailer = new Mailer($this->options, $this->email_template);
         $this->cron_processor = new CronProcessor($this->options, $this->queue, $this->mailer);
@@ -85,6 +96,12 @@ final class Plugin
         $shortcode = new Shortcode($this->options);
         $shortcode->register();
 
+        $form_renderer = new FormRenderer($this->forms);
+        $form_renderer->register();
+
+        $form_submission = new FormSubmissionHandler($this->forms, $this->entries, $this->subscribers, $this->mailer);
+        $form_submission->register();
+
         $block = new Block($shortcode);
         $block->register();
 
@@ -109,13 +126,18 @@ final class Plugin
             $import_export = new ImportExportService($this->subscribers);
             $import_export->register();
 
+            $builder_ajax = new BuilderAjax($this->forms, $this->entries);
+            $builder_ajax->register();
+
             $admin_page = new AdminPage(
                 $this->options,
                 $this->subscribers,
                 $this->queue,
                 $this->cron_processor,
                 $import_export,
-                $updater
+                $updater,
+                $this->forms,
+                $this->entries
             );
             $admin_page->register();
         }

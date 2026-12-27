@@ -20,7 +20,16 @@ global $wpdb;
 
 $subscribers_table = $wpdb->prefix . 'bexp_subscribers';
 $queue_table = $wpdb->prefix . 'bexp_queue';
+$forms_table = $wpdb->prefix . 'bexp_forms';
+$entries_table = $wpdb->prefix . 'bexp_entries';
+$entry_notes_table = $wpdb->prefix . 'bexp_entry_notes';
 
+// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query("DROP TABLE IF EXISTS `{$entry_notes_table}`");
+// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query("DROP TABLE IF EXISTS `{$entries_table}`");
+// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query("DROP TABLE IF EXISTS `{$forms_table}`");
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 $wpdb->query("DROP TABLE IF EXISTS `{$queue_table}`");
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

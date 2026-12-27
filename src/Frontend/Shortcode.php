@@ -77,6 +77,10 @@ final class Shortcode
     {
         $attributes = is_array($atts) ? $atts : [];
 
+        if (!empty($attributes['id']) && absint($attributes['id']) > 0) {
+            return do_shortcode('[boletin_wp_form id="' . absint($attributes['id']) . '"]');
+        }
+
         return $this->render_form($attributes);
     }
 

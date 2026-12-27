@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace BoletinExpress\Updater;
 
+use BoletinExpress\Admin\AdminPage;
+
 defined('ABSPATH') || exit;
 
 final class GitHubUpdater
@@ -24,13 +26,117 @@ final class GitHubUpdater
     }
 
     /**
-     * Registra los filtros nativos de actualización de WordPress.
+     * Registra los filtros nativos de actualización y el enlace "Buscar actualizaciones" en Plugins.
      */
     public function register(): void
     {
         add_filter('pre_set_site_transient_update_plugins', [$this, 'check_for_update']);
         add_filter('plugins_api', [$this, 'plugin_info'], 20, 3);
         add_action('upgrader_process_complete', [$this, 'purge_cache_on_upgrade'], 10, 2);
+
+        if (is_admin()) {
+            add_filter('plugin_action_links_' . BEXP_PLUGIN_BASENAME, [$this, 'add_plugin_action_links']);
+            add_action('admin_post_bexp_check_updates_now', [$this, 'handle_manual_check_from_plugins']);
+            add_action('admin_notices', [$this, 'render_plugins_screen_notice']);
+        }
+    }
+
+    /**
+     * Agrega los enlaces "Configuración" y "Buscar actualizaciones" en la lista de Plugins.
+     *
+     * @param list<string> $links Enlaces existentes.
+     * @return list<string>
+     */
+    public function add_plugin_action_links(array $links): array
+    {
+        if (!current_user_can('manage_options')) {
+            return $links;
+        }
+
+        $settings_url = admin_url('admin.php?page=' . AdminPage::MENU_SLUG . '&tab=settings');
+        $check_url = wp_nonce_url(
+            admin_url('admin-post.php?action=bexp_check_updates_now'),
+            'bexp_plugins_check_updates_nonce',
+            'bexp_nonce'
+        );
+
+        $custom_links = [
+            '<a href="' . esc_url($settings_url) . '">' . esc_html__('Configuración', 'boletin-express') . '</a>',
+            '<a href="' . esc_url($check_url) . '">' . esc_html__('Buscar actualizaciones', 'boletin-express') . '</a>',
+        ];
+
+        return array_merge($custom_links, $links);
+    }
+
+    /**
+     * Procesa el clic en "Buscar actualizaciones" desde la pantalla de Plugins.
+     */
+    public function handle_manual_check_from_plugins(): void
+    {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('No tienes permisos para buscar actualizaciones.', 'boletin-express'), 403);
+        }
+
+        check_admin_referer('bexp_plugins_check_updates_nonce', 'bexp_nonce');
+
+        $remote = $this->force_check();
+        wp_update_plugins();
+
+        if ($remote === null) {
+            $notice = [
+                'type'    => 'error',
+                'message' => __('Boletin WP: No se pudo consultar el servidor de actualizaciones en GitHub.', 'boletin-express'),
+            ];
+        } else {
+            $remote_version = sanitize_text_field((string) $remote->version);
+            if (version_compare(BEXP_VERSION, $remote_version, '<')) {
+                $notice = [
+                    'type'    => 'info',
+                    'message' => sprintf(
+                        /* translators: %s: Nueva versión disponible. */
+                        __('Boletin WP: ¡Nueva versión %s disponible! Ya puedes actualizar desde esta lista.', 'boletin-express'),
+                        $remote_version
+                    ),
+                ];
+            } else {
+                $notice = [
+                    'type'    => 'success',
+                    'message' => sprintf(
+                        /* translators: %s: Versión instalada actual. */
+                        __('Boletin WP está actualizado (versión %s).', 'boletin-express'),
+                        BEXP_VERSION
+                    ),
+                ];
+            }
+        }
+
+        set_transient('bexp_plugins_update_notice_' . get_current_user_id(), $notice, 60);
+        wp_safe_redirect(admin_url('plugins.php'));
+        exit;
+    }
+
+    /**
+     * Muestra el resultado de la verificación manual en la pantalla de Plugins.
+     */
+    public function render_plugins_screen_notice(): void
+    {
+        $screen = get_current_screen();
+        if ($screen === null || $screen->id !== 'plugins') {
+            return;
+        }
+
+        $key = 'bexp_plugins_update_notice_' . get_current_user_id();
+        $notice = get_transient($key);
+        if (!is_array($notice) || empty($notice['message'])) {
+            return;
+        }
+
+        delete_transient($key);
+        $type = in_array((string) ($notice['type'] ?? 'info'), ['success', 'error', 'warning', 'info'], true)
+            ? (string) $notice['type']
+            : 'info';
+
+        echo '<div class="notice notice-' . esc_attr($type) . ' is-dismissible"><p>' . esc_html((string) $notice['message']) . '</p></div>';
     }
 
     /**
@@ -57,7 +163,7 @@ final class GitHubUpdater
                 'timeout' => 15,
                 'headers' => [
                     'Accept'     => 'application/json',
-                    'User-Agent' => 'BoletinExpress/' . BEXP_VERSION . '; ' . home_url('/'),
+                    'User-Agent' => 'BoletinWP/' . BEXP_VERSION . '; ' . home_url('/'),
                 ],
             ]
         );
@@ -81,7 +187,7 @@ final class GitHubUpdater
     }
 
     /**
-     * Inyecta la actualización disponible en el transient nativo de WordPress.
+     * Inyecta la actualización disponible y los íconos en el transient nativo de WordPress.
      *
      * @param mixed $transient Objeto update_plugins de WordPress.
      * @return mixed
@@ -111,6 +217,7 @@ final class GitHubUpdater
             'new_version'  => $remote_version,
             'url'          => isset($remote->homepage) ? esc_url_raw((string) $remote->homepage) : 'https://github.com/AbelDM/BoletinWP',
             'package'      => $download_url,
+            'icons'        => $this->resolve_icons($remote),
             'tested'       => isset($remote->tested) ? sanitize_text_field((string) $remote->tested) : '',
             'requires'     => isset($remote->requires) ? sanitize_text_field((string) $remote->requires) : '6.2',
             'requires_php' => isset($remote->requires_php) ? sanitize_text_field((string) $remote->requires_php) : '8.1',
@@ -127,7 +234,7 @@ final class GitHubUpdater
     }
 
     /**
-     * Provee los detalles del plugin para el modal "Ver detalles" en WordPress.
+     * Provee los detalles del plugin (incluyendo íconos) para el modal "Ver detalles" en WordPress.
      *
      * @param mixed  $result Resultado previo del filtro.
      * @param string $action Acción solicitada por plugins_api.
@@ -157,7 +264,7 @@ final class GitHubUpdater
         }
 
         $info = new \stdClass();
-        $info->name = isset($remote->name) ? sanitize_text_field((string) $remote->name) : 'Boletín Express';
+        $info->name = isset($remote->name) ? sanitize_text_field((string) $remote->name) : 'Boletin WP';
         $info->slug = 'boletin-express';
         $info->version = sanitize_text_field((string) $remote->version);
         $info->author = isset($remote->author) ? wp_kses_post((string) $remote->author) : 'Abel Daza';
@@ -169,6 +276,7 @@ final class GitHubUpdater
         $info->last_updated = isset($remote->last_updated) ? sanitize_text_field((string) $remote->last_updated) : '';
         $info->download_link = esc_url_raw((string) $remote->download_url);
         $info->trunk = $info->download_link;
+        $info->icons = $this->resolve_icons($remote);
         $info->sections = $sections;
 
         return $info;
@@ -210,5 +318,32 @@ final class GitHubUpdater
     public function info_url(): string
     {
         return $this->info_url;
+    }
+
+    /**
+     * Obtiene los íconos del plugin desde info.json o usa los archivos locales como respaldo.
+     *
+     * @return array<string, string>
+     */
+    private function resolve_icons(object $remote): array
+    {
+        $icons = [
+            '1x'  => BEXP_PLUGIN_URL . 'assets/images/icon-128x128.png',
+            '2x'  => BEXP_PLUGIN_URL . 'assets/images/icon-256x256.png',
+            'svg' => BEXP_PLUGIN_URL . 'assets/images/icon.svg',
+        ];
+
+        if (isset($remote->icons) && is_object($remote->icons)) {
+            foreach (['1x', '2x', 'svg', 'default'] as $size) {
+                if (!empty($remote->icons->{$size})) {
+                    $url = esc_url_raw((string) $remote->icons->{$size});
+                    if ($url !== '') {
+                        $icons[$size] = $url;
+                    }
+                }
+            }
+        }
+
+        return $icons;
     }
 }

@@ -70,7 +70,7 @@ final class UpdatesTab
                         <?php wp_nonce_field('bexp_check_updates_nonce', 'bexp_nonce'); ?>
                         <input type="hidden" name="bexp_admin_action" value="check_updates" />
                         <button type="submit" class="button button-primary">
-                            <?php esc_html_e('Verificar actualizaciones ahora', 'boletin-express'); ?>
+                            <?php esc_html_e('Buscar actualizaciones', 'boletin-express'); ?>
                         </button>
                     </form>
 

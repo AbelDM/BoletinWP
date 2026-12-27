@@ -36,7 +36,7 @@
                         },
                         createElement(TextControl, {
                             label: __('Título (opcional)', 'boletin-express'),
-                            help: __('Déjalo vacío para usar el valor global de Boletín Express.', 'boletin-express'),
+                            help: __('Déjalo vacío para usar el valor global de Boletin WP.', 'boletin-express'),
                             value: attributes.title,
                             onChange: function (value) {
                                 setAttributes({ title: value });

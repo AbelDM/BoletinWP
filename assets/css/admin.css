@@ -23,11 +23,12 @@
     font-weight: 700;
 }
 
-.bexp-admin-title .dashicons {
-    font-size: 26px;
-    width: 26px;
-    height: 26px;
-    color: #2563eb;
+.bexp-brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-block;
+    vertical-align: middle;
 }
 
 .bexp-version-pill {

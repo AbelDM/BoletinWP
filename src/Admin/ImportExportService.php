@@ -347,7 +347,7 @@ final class ImportExportService
         $rows = $this->subscribers->get_for_export($status_arg);
         $date_slug = gmdate('Y-m-d');
         $status_slug = $status_arg ?? 'todos';
-        $filename = sprintf('boletin-express-%s-%s.%s', $status_slug, $date_slug, $format);
+        $filename = sprintf('boletin-wp-%s-%s.%s', $status_slug, $date_slug, $format);
 
         nocache_headers();
 
@@ -356,7 +356,7 @@ final class ImportExportService
             header('Content-Disposition: attachment; filename="' . $filename . '"');
 
             $payload = [
-                'plugin'      => 'Boletín Express',
+                'plugin'      => 'Boletin WP',
                 'version'     => BEXP_VERSION,
                 'site'        => home_url('/'),
                 'exported_at' => current_time('mysql'),
@@ -431,7 +431,7 @@ final class ImportExportService
 
         nocache_headers();
         header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="plantilla-boletin-express.csv"');
+        header('Content-Disposition: attachment; filename="plantilla-boletin-wp.csv"');
 
         $output = fopen('php://output', 'wb');
         if ($output === false) {

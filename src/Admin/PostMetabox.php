@@ -43,7 +43,7 @@ final class PostMetabox
     {
         add_meta_box(
             'bexp_post_metabox',
-            __('Boletín Express', 'boletin-express'),
+            __('Boletin WP', 'boletin-express'),
             [$this, 'render_meta_box'],
             'post',
             'side',

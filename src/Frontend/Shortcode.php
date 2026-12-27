@@ -27,6 +27,7 @@ final class Shortcode
      */
     public function register(): void
     {
+        add_shortcode('boletin_wp', [$this, 'handle_shortcode']);
         add_shortcode('boletin_express', [$this, 'handle_shortcode']);
         add_action('wp_enqueue_scripts', [$this, 'register_assets']);
     }
@@ -94,7 +95,7 @@ final class Shortcode
             'layout'       => 'stacked',
         ];
 
-        $args = shortcode_atts($defaults, $atts, 'boletin_express');
+        $args = shortcode_atts($defaults, $atts, 'boletin_wp');
 
         $accent_color = sanitize_hex_color((string) $args['accent_color']);
         if (!$accent_color) {

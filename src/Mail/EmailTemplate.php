@@ -90,7 +90,7 @@ final class EmailTemplate
                     <?php if ($is_test) : ?>
                     <tr>
                         <td style="background-color:#fef3c7;color:#92400e;font-size:12px;font-weight:600;text-align:center;padding:8px 16px;border-bottom:1px solid #fde68a;">
-                            <?php esc_html_e('CORREO DE PRUEBA — Enviado desde el editor de Boletín Express', 'boletin-express'); ?>
+                            <?php esc_html_e('CORREO DE PRUEBA — Enviado desde el editor de Boletin WP', 'boletin-express'); ?>
                         </td>
                     </tr>
                     <?php endif; ?>

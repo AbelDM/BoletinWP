@@ -33,7 +33,7 @@ final class Activator
                 $minutes = max(1, min(60, (int) $options->get('cron_interval_minutes', 5)));
                 $schedules[CronProcessor::SCHEDULE_NAME] = [
                     'interval' => $minutes * MINUTE_IN_SECONDS,
-                    'display'  => sprintf(__('Cada %d minutos (Boletín Express)', 'boletin-express'), $minutes),
+                    'display'  => sprintf(__('Cada %d minutos (Boletin WP)', 'boletin-express'), $minutes),
                 ];
 
                 return $schedules;

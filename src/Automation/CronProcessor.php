@@ -53,7 +53,7 @@ final class CronProcessor
             'interval' => $minutes * MINUTE_IN_SECONDS,
             'display'  => sprintf(
                 /* translators: %d: Cantidad de minutos del intervalo. */
-                __('Cada %d minutos (Boletín Express)', 'boletin-express'),
+                __('Cada %d minutos (Boletin WP)', 'boletin-express'),
                 $minutes
             ),
         ];

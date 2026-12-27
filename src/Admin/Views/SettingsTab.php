@@ -38,8 +38,8 @@ final class SettingsTab
                 <h2><?php esc_html_e('Diseño y textos del formulario', 'boletin-express'); ?></h2>
                 <p class="description">
                     <?php esc_html_e('Inserta el formulario en cualquier entrada o página usando el shortcode', 'boletin-express'); ?>
-                    <code>[boletin_express]</code>
-                    <?php esc_html_e('o el bloque de Gutenberg "Boletín Express".', 'boletin-express'); ?>
+                    <code>[boletin_wp]</code>
+                    <?php esc_html_e('o el bloque de Gutenberg "Boletin WP".', 'boletin-express'); ?>
                 </p>
 
                 <table class="form-table" role="presentation">

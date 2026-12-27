@@ -50,17 +50,26 @@ final class AdminPage
     }
 
     /**
-     * Registra el menú principal "Boletín Express".
+     * Registra el menú principal "Boletin WP" con ícono SVG propio.
      */
     public function add_menu(): void
     {
+        $menu_icon = 'dashicons-email-alt2';
+        $svg_path = BEXP_PLUGIN_DIR . 'assets/images/menu-icon.svg';
+        if (is_readable($svg_path)) {
+            $svg = file_get_contents($svg_path);
+            if (is_string($svg) && $svg !== '') {
+                $menu_icon = 'data:image/svg+xml;base64,' . base64_encode($svg);
+            }
+        }
+
         add_menu_page(
-            __('Boletín Express', 'boletin-express'),
-            __('Boletín Express', 'boletin-express'),
+            __('Boletin WP', 'boletin-express'),
+            __('Boletin WP', 'boletin-express'),
             'manage_options',
             self::MENU_SLUG,
             [$this, 'render_page'],
-            'dashicons-email-alt2',
+            $menu_icon,
             58
         );
     }
@@ -180,8 +189,8 @@ final class AdminPage
             <div class="bexp-admin-header">
                 <div>
                     <h1 class="bexp-admin-title">
-                        <span class="dashicons dashicons-email-alt2"></span>
-                        <?php esc_html_e('Boletín Express', 'boletin-express'); ?>
+                        <img src="<?php echo esc_url(BEXP_PLUGIN_URL . 'assets/images/icon.svg'); ?>" alt="" class="bexp-brand-icon" width="32" height="32" />
+                        <?php esc_html_e('Boletin WP', 'boletin-express'); ?>
                         <span class="bexp-version-pill">v<?php echo esc_html(BEXP_VERSION); ?></span>
                     </h1>
                     <p class="bexp-admin-subtitle">
@@ -195,7 +204,7 @@ final class AdminPage
                 </div>
             </div>
 
-            <nav class="nav-tab-wrapper bexp-nav-tabs" aria-label="<?php esc_attr_e('Pestañas de Boletín Express', 'boletin-express'); ?>">
+            <nav class="nav-tab-wrapper bexp-nav-tabs" aria-label="<?php esc_attr_e('Pestañas de Boletin WP', 'boletin-express'); ?>">
                 <?php foreach ($tabs as $slug => $label) : ?>
                     <a
                         href="<?php echo esc_url($this->tab_url($slug)); ?>"
@@ -514,7 +523,7 @@ final class AdminPage
         $this->redirect_with_notice(
             'updates',
             'success',
-            sprintf(__('Boletín Express está actualizado (versión %s).', 'boletin-express'), BEXP_VERSION)
+            sprintf(__('Boletin WP está actualizado (versión %s).', 'boletin-express'), BEXP_VERSION)
         );
     }
 

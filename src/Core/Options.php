@@ -34,7 +34,7 @@ final class Options
             'form_name_placeholder'    => __('Tu nombre', 'boletin-express'),
             'form_email_placeholder'   => __('tu@correo.com', 'boletin-express'),
             'form_button_text'         => __('Suscribirme', 'boletin-express'),
-            'sender_name'              => $site_name !== '' ? $site_name : 'Boletín Express',
+            'sender_name'              => $site_name !== '' ? $site_name : 'Boletin WP',
             'sender_email'             => is_email($admin_email) ? $admin_email : '',
             'excerpt_words'            => 35,
             'batch_size'               => 15,

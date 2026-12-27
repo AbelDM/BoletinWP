@@ -62,6 +62,42 @@ final class Mailer
     }
 
     /**
+     * Envía el Resumen Mensual a un suscriptor específico.
+     *
+     * @param list<array<string, string>> $items
+     * @return array{success: bool, error: string}
+     */
+    public function send_monthly_digest_to_subscriber(
+        array $items,
+        string $month_label,
+        string $subject,
+        string $subscriber_name,
+        string $subscriber_email,
+        string $subscriber_token
+    ): array {
+        $email = sanitize_email($subscriber_email);
+        if (!is_email($email)) {
+            return [
+                'success' => false,
+                'error'   => __('Correo electrónico de destino inválido.', 'boletin-express'),
+            ];
+        }
+
+        $unsubscribe_url = add_query_arg(
+            [
+                'bexp_action' => 'unsubscribe',
+                'token'       => $subscriber_token,
+            ],
+            home_url('/')
+        );
+
+        $body = $this->template->render_monthly_digest_email($items, $month_label, $subscriber_name, $unsubscribe_url, false);
+        $headers = $this->build_headers($unsubscribe_url);
+
+        return $this->dispatch($email, $subject, $body, $headers);
+    }
+
+    /**
      * Ejecuta wp_mail() capturando el detalle del error en caso de fallo.
      *
      * @param list<string> $headers Cabeceras HTTP/SMTP.

@@ -49,14 +49,70 @@ final class PostPublisher
      */
     public function enabled_post_types(): array
     {
-        $raw = $this->options->get('enabled_post_types', ['post']);
-        if (!is_array($raw) || $raw === []) {
-            return ['post'];
+        return self::resolve_enabled_post_types($this->options);
+    }
+
+    /**
+     * Resuelve la lista combinada de CPTs seleccionados y slugs manuales.
+     *
+     * @return list<string>
+     */
+    public static function resolve_enabled_post_types(Options $options): array
+    {
+        $raw = $options->get('enabled_post_types', ['post']);
+        $list = is_array($raw) ? array_map('sanitize_key', $raw) : ['post'];
+
+        $extra_raw = trim((string) $options->get('extra_post_types', ''));
+        if ($extra_raw !== '') {
+            $extra = preg_split('/[\s,;]+/', $extra_raw) ?: [];
+            foreach ($extra as $slug) {
+                $clean_slug = sanitize_key($slug);
+                if ($clean_slug !== '') {
+                    $list[] = $clean_slug;
+                }
+            }
         }
 
-        $clean = array_values(array_unique(array_filter(array_map('sanitize_key', $raw))));
+        $clean = array_values(array_unique(array_filter($list)));
 
         return $clean !== [] ? $clean : ['post'];
+    }
+
+    /**
+     * Detecta todos los CPTs relevantes del sitio (públicos y con interfaz en el admin).
+     *
+     * @return array<string, \WP_Post_Type>
+     */
+    public static function discover_post_types(): array
+    {
+        $public = get_post_types(['public' => true], 'objects');
+        $ui = get_post_types(['show_ui' => true], 'objects');
+        $all = array_merge(is_array($public) ? $public : [], is_array($ui) ? $ui : []);
+
+        $excluded = [
+            'attachment',
+            'revision',
+            'nav_menu_item',
+            'custom_css',
+            'customize_changeset',
+            'oembed_cache',
+            'user_request',
+            'wp_block',
+            'wp_template',
+            'wp_template_part',
+            'wp_global_styles',
+            'wp_navigation',
+            'wp_font_family',
+            'wp_font_face',
+            'acf-field-group',
+            'acf-field',
+        ];
+
+        foreach ($excluded as $slug) {
+            unset($all[$slug]);
+        }
+
+        return $all;
     }
 
     /**

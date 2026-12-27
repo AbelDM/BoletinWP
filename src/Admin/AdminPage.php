@@ -18,6 +18,7 @@ use BoletinExpress\Admin\Views\SettingsTab;
 use BoletinExpress\Admin\Views\SubscribersTab;
 use BoletinExpress\Admin\Views\UpdatesTab;
 use BoletinExpress\Automation\CronProcessor;
+use BoletinExpress\Automation\MonthlyDigest;
 use BoletinExpress\Core\Options;
 use BoletinExpress\Database\EntryRepository;
 use BoletinExpress\Database\FormRepository;
@@ -46,6 +47,7 @@ final class AdminPage
     private FormRepository $forms;
     private EntryRepository $entries;
     private EmailTemplate $email_template;
+    private MonthlyDigest $monthly_digest;
 
     public function __construct(
         Options $options,
@@ -56,7 +58,8 @@ final class AdminPage
         GitHubUpdater $updater,
         FormRepository $forms,
         EntryRepository $entries,
-        EmailTemplate $email_template
+        EmailTemplate $email_template,
+        MonthlyDigest $monthly_digest
     ) {
         $this->options = $options;
         $this->subscribers = $subscribers;
@@ -67,6 +70,7 @@ final class AdminPage
         $this->forms = $forms;
         $this->entries = $entries;
         $this->email_template = $email_template;
+        $this->monthly_digest = $monthly_digest;
     }
 
     /**
@@ -208,6 +212,12 @@ final class AdminPage
                 break;
             case 'save_email_design':
                 $this->action_save_email_design();
+                break;
+            case 'send_digest_test':
+                $this->action_monthly_digest(true);
+                break;
+            case 'enqueue_digest_now':
+                $this->action_monthly_digest(false);
                 break;
             case 'check_updates':
                 $this->action_check_updates();
@@ -601,8 +611,14 @@ final class AdminPage
             'form_button_text'         => isset($_POST['form_button_text']) ? sanitize_text_field((string) wp_unslash($_POST['form_button_text'])) : __('Suscribirme', 'boletin-express'),
             'double_opt_in'            => !empty($_POST['double_opt_in']),
             'enabled_post_types'       => $enabled_post_types,
+            'extra_post_types'         => isset($_POST['extra_post_types']) ? sanitize_text_field((string) wp_unslash($_POST['extra_post_types'])) : '',
             'allowed_categories'       => $allowed_categories,
             'excluded_categories'      => $excluded_categories,
+            'monthly_digest_enabled'   => !empty($_POST['monthly_digest_enabled']),
+            'monthly_digest_day'       => max(1, min(28, isset($_POST['monthly_digest_day']) ? (int) $_POST['monthly_digest_day'] : 1)),
+            'monthly_digest_subject'   => isset($_POST['monthly_digest_subject']) ? sanitize_text_field((string) wp_unslash($_POST['monthly_digest_subject'])) : '',
+            'monthly_digest_intro'     => isset($_POST['monthly_digest_intro']) ? sanitize_text_field((string) wp_unslash($_POST['monthly_digest_intro'])) : '',
+            'monthly_digest_max_items' => max(5, min(50, isset($_POST['monthly_digest_max_items']) ? (int) $_POST['monthly_digest_max_items'] : 20)),
             'excerpt_words'            => max(10, min(150, isset($_POST['excerpt_words']) ? (int) $_POST['excerpt_words'] : 35)),
             'batch_size'               => max(1, min(100, isset($_POST['batch_size']) ? (int) $_POST['batch_size'] : 15)),
             'cron_interval_minutes'    => $new_interval,
@@ -676,6 +692,26 @@ final class AdminPage
         ]);
 
         $this->redirect_with_notice('newsletter-designer', 'success', __('Diseño del boletín guardado correctamente.', 'boletin-express'));
+    }
+
+    private function action_monthly_digest(bool $is_test): void
+    {
+        check_admin_referer('bexp_monthly_digest_nonce', 'bexp_nonce');
+
+        $period = isset($_POST['digest_period']) ? sanitize_key((string) wp_unslash($_POST['digest_period'])) : 'current';
+        $now_ts = (int) current_time('timestamp');
+        $target_ts = $period === 'previous' ? (strtotime('first day of last month', $now_ts) ?: $now_ts) : $now_ts;
+        $year = (int) gmdate('Y', $target_ts);
+        $month = (int) gmdate('n', $target_ts);
+
+        if ($is_test) {
+            $admin_email = (string) get_option('admin_email', '');
+            $res = $this->monthly_digest->send_test_digest($admin_email, $year, $month);
+            $this->redirect_with_notice('settings', $res['success'] ? 'success' : 'error', $res['message']);
+        }
+
+        $res = $this->monthly_digest->enqueue_digest($year, $month, true);
+        $this->redirect_with_notice('settings', $res['success'] ? 'success' : 'warning', $res['message']);
     }
 
     private function action_check_updates(): void

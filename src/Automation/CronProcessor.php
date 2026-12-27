@@ -132,6 +132,34 @@ final class CronProcessor
                     continue;
                 }
 
+                // Soporte para envíos de Resumen Mensual (Monthly Digest).
+                if (MonthlyDigest::is_digest_post_id($post_id)) {
+                    $payload = get_option('bexp_digest_payload_' . $post_id, null);
+                    if (!is_array($payload) || empty($payload['items'])) {
+                        $this->queue->mark_failed($queue_id, __('Los datos del resumen mensual ya no están disponibles.', 'boletin-express'));
+                        $summary['failed']++;
+                        continue;
+                    }
+
+                    $result = $this->mailer->send_monthly_digest_to_subscriber(
+                        is_array($payload['items']) ? $payload['items'] : [],
+                        (string) ($payload['month_label'] ?? MonthlyDigest::format_ym_from_id($post_id)),
+                        (string) ($payload['subject'] ?? __('Resumen mensual', 'boletin-express')),
+                        (string) ($item->subscriber_name ?? ''),
+                        (string) ($item->subscriber_email ?? ''),
+                        (string) ($item->subscriber_token ?? '')
+                    );
+
+                    if ($result['success']) {
+                        $this->queue->mark_sent($queue_id);
+                        $summary['sent']++;
+                    } else {
+                        $this->queue->mark_failed($queue_id, $result['error']);
+                        $summary['failed']++;
+                    }
+                    continue;
+                }
+
                 if (!array_key_exists($post_id, $posts_cache)) {
                     $post = get_post($post_id);
                     $posts_cache[$post_id] = ($post instanceof \WP_Post && $post->post_status === 'publish') ? $post : null;

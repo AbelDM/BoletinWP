@@ -11,6 +11,7 @@ namespace BoletinExpress\Admin\Views;
 
 use BoletinExpress\Admin\AdminPage;
 use BoletinExpress\Automation\CronProcessor;
+use BoletinExpress\Automation\MonthlyDigest;
 use BoletinExpress\Database\QueueRepository;
 
 defined('ABSPATH') || exit;
@@ -144,8 +145,11 @@ final class QueueTab
                             $queue_id = (int) $row->id;
                             $post_id = (int) $row->post_id;
                             $row_status = (string) $row->status;
-                            $post_title = !empty($row->post_title) ? (string) $row->post_title : sprintf(__('Entrada #%d', 'boletin-express'), $post_id);
-                            $edit_link = get_edit_post_link($post_id);
+                            $is_digest = MonthlyDigest::is_digest_post_id($post_id);
+                            $post_title = $is_digest
+                                ? sprintf(__('Resumen mensual (%s)', 'boletin-express'), MonthlyDigest::format_ym_from_id($post_id))
+                                : (!empty($row->post_title) ? (string) $row->post_title : sprintf(__('Entrada #%d', 'boletin-express'), $post_id));
+                            $edit_link = $is_digest ? '' : get_edit_post_link($post_id);
                             ?>
                             <tr>
                                 <td>

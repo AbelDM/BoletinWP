@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace BoletinExpress\Admin\Views;
 
+use BoletinExpress\Automation\PostPublisher;
 use BoletinExpress\Core\Options;
 
 defined('ABSPATH') || exit;
@@ -33,8 +34,7 @@ final class SettingsTab
         $allowed = is_array($settings['allowed_categories'] ?? null) ? array_map('intval', $settings['allowed_categories']) : [];
         $excluded = is_array($settings['excluded_categories'] ?? null) ? array_map('intval', $settings['excluded_categories']) : [];
 
-        $public_types = get_post_types(['public' => true], 'objects');
-        unset($public_types['attachment']);
+        $public_types = PostPublisher::discover_post_types();
         $enabled_post_types = is_array($settings['enabled_post_types'] ?? null) && $settings['enabled_post_types'] !== []
             ? array_map('sanitize_key', $settings['enabled_post_types'])
             : ['post'];
@@ -218,7 +218,11 @@ final class SettingsTab
                                 <?php endforeach; ?>
                             </div>
                             <p class="description">
-                                <?php esc_html_e('Se detectan automáticamente tus plugins de Eventos, Convocatorias, Audios, Publicaciones y Entradas. Marca los que desees enviar automáticamente al boletín.', 'boletin-express'); ?>
+                                <?php esc_html_e('Se detectan automáticamente todos los CPTs públicos y con interfaz en el admin (Entradas, Eventos, Convocatorias, Podcast/Audios, Biblioteca, etc.).', 'boletin-express'); ?>
+                            </p>
+                            <p style="margin-top:8px;">
+                                <label for="bexp-extra-post-types"><strong><?php esc_html_e('Slugs de CPT adicionales (opcional, separados por coma):', 'boletin-express'); ?></strong></label><br />
+                                <input type="text" id="bexp-extra-post-types" name="extra_post_types" class="regular-text" value="<?php echo esc_attr((string) ($settings['extra_post_types'] ?? '')); ?>" placeholder="podcast, biblioteca, empleo" />
                             </p>
                         </td>
                     </tr>
@@ -262,12 +266,87 @@ final class SettingsTab
                 </table>
             </div>
 
+            <div class="bexp-panel">
+                <h2><?php esc_html_e('Resumen Mensual Automático (Recopilación del mes)', 'boletin-express'); ?></h2>
+                <p class="description">
+                    <?php esc_html_e('Además del envío al publicar cada contenido, Boletin WP puede recopilar automáticamente todo lo publicado en el mes y enviar un correo resumen a todos los suscriptores activos.', 'boletin-express'); ?>
+                </p>
+
+                <table class="form-table" role="presentation">
+                    <tr>
+                        <th scope="row"><?php esc_html_e('Activar resumen mensual', 'boletin-express'); ?></th>
+                        <td>
+                            <label>
+                                <input type="checkbox" name="monthly_digest_enabled" value="1" <?php checked(!empty($settings['monthly_digest_enabled'])); ?> />
+                                <?php esc_html_e('Enviar automáticamente una recopilación mensual de todo lo publicado', 'boletin-express'); ?>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="bexp-digest-day"><?php esc_html_e('Día de envío automático', 'boletin-express'); ?></label></th>
+                        <td>
+                            <input type="number" id="bexp-digest-day" name="monthly_digest_day" min="1" max="28" class="small-text" value="<?php echo esc_attr((string) ((int) ($settings['monthly_digest_day'] ?? 1))); ?>" />
+                            <span><?php esc_html_e('de cada mes (recopila todo lo publicado durante el mes anterior)', 'boletin-express'); ?></span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="bexp-digest-subject"><?php esc_html_e('Asunto del resumen', 'boletin-express'); ?></label></th>
+                        <td>
+                            <input type="text" id="bexp-digest-subject" name="monthly_digest_subject" class="regular-text" value="<?php echo esc_attr((string) ($settings['monthly_digest_subject'] ?? '')); ?>" />
+                            <p class="description"><?php esc_html_e('Variables disponibles: {mes}, {sitio}', 'boletin-express'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="bexp-digest-intro"><?php esc_html_e('Texto introductorio', 'boletin-express'); ?></label></th>
+                        <td>
+                            <input type="text" id="bexp-digest-intro" name="monthly_digest_intro" class="large-text" value="<?php echo esc_attr((string) ($settings['monthly_digest_intro'] ?? '')); ?>" />
+                            <p class="description"><?php esc_html_e('Variables disponibles: {nombre}, {mes}, {sitio}', 'boletin-express'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="bexp-digest-max"><?php esc_html_e('Máximo de publicaciones por resumen', 'boletin-express'); ?></label></th>
+                        <td>
+                            <input type="number" id="bexp-digest-max" name="monthly_digest_max_items" min="5" max="50" class="small-text" value="<?php echo esc_attr((string) ((int) ($settings['monthly_digest_max_items'] ?? 20))); ?>" />
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
             <p class="submit">
                 <button type="submit" class="button button-primary button-large">
                     <?php esc_html_e('Guardar configuración', 'boletin-express'); ?>
                 </button>
             </p>
         </form>
+
+        <div class="bexp-panel">
+            <h2><?php esc_html_e('Probar o enviar recopilación mensual manualmente', 'boletin-express'); ?></h2>
+            <p class="description">
+                <?php esc_html_e('Puedes enviar una prueba a tu correo de administrador o encolar inmediatamente el resumen del mes actual o del mes anterior.', 'boletin-express'); ?>
+            </p>
+            <form method="post" class="bexp-inline-form">
+                <?php wp_nonce_field('bexp_monthly_digest_nonce', 'bexp_nonce'); ?>
+                <label>
+                    <span><?php esc_html_e('Mes a recopilar:', 'boletin-express'); ?></span>
+                    <select name="digest_period">
+                        <option value="current"><?php esc_html_e('Mes actual', 'boletin-express'); ?></option>
+                        <option value="previous"><?php esc_html_e('Mes anterior', 'boletin-express'); ?></option>
+                    </select>
+                </label>
+                <button type="submit" name="bexp_admin_action" value="send_digest_test" class="button button-secondary">
+                    <?php esc_html_e('Enviar prueba al administrador', 'boletin-express'); ?>
+                </button>
+                <button
+                    type="submit"
+                    name="bexp_admin_action"
+                    value="enqueue_digest_now"
+                    class="button button-primary"
+                    data-bexp-confirm="<?php esc_attr_e('¿Encolar ahora el resumen mensual para todos los suscriptores activos?', 'boletin-express'); ?>"
+                >
+                    <?php esc_html_e('Encolar resumen mensual ahora', 'boletin-express'); ?>
+                </button>
+            </form>
+        </div>
         <?php
     }
 }

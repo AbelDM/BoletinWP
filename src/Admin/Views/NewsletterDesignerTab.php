@@ -33,9 +33,7 @@ final class NewsletterDesignerTab
     public function render(): void
     {
         $settings = $this->options->all();
-        $enabled_types = is_array($settings['enabled_post_types'] ?? null) && $settings['enabled_post_types'] !== []
-            ? array_map('sanitize_key', $settings['enabled_post_types'])
-            : ['post'];
+        $enabled_types = \BoletinExpress\Automation\PostPublisher::resolve_enabled_post_types($this->options);
 
         $recent_posts = get_posts([
             'post_type'      => $enabled_types,

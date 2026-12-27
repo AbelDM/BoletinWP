@@ -14,6 +14,7 @@ use BoletinExpress\Admin\ImportExportService;
 use BoletinExpress\Admin\NewsletterDesignerAjax;
 use BoletinExpress\Admin\PostMetabox;
 use BoletinExpress\Automation\CronProcessor;
+use BoletinExpress\Automation\MonthlyDigest;
 use BoletinExpress\Automation\PostPublisher;
 use BoletinExpress\Core\Options;
 use BoletinExpress\Database\EntryRepository;
@@ -56,6 +57,8 @@ final class Plugin
 
     private CronProcessor $cron_processor;
 
+    private MonthlyDigest $monthly_digest;
+
     private function __construct()
     {
         $this->options = new Options();
@@ -66,6 +69,13 @@ final class Plugin
         $this->email_template = new EmailTemplate($this->options);
         $this->mailer = new Mailer($this->options, $this->email_template);
         $this->cron_processor = new CronProcessor($this->options, $this->queue, $this->mailer);
+        $this->monthly_digest = new MonthlyDigest(
+            $this->options,
+            $this->queue,
+            $this->email_template,
+            $this->mailer,
+            $this->cron_processor
+        );
     }
 
     /**
@@ -113,6 +123,7 @@ final class Plugin
         $action_handler->register();
 
         $this->cron_processor->register();
+        $this->monthly_digest->register();
 
         $post_publisher = new PostPublisher($this->options, $this->queue, $this->cron_processor);
         $post_publisher->register();
@@ -142,7 +153,8 @@ final class Plugin
                 $updater,
                 $this->forms,
                 $this->entries,
-                $this->email_template
+                $this->email_template,
+                $this->monthly_digest
             );
             $admin_page->register();
         }

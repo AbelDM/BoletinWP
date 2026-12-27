@@ -19,5 +19,6 @@ final class Deactivator
     public static function deactivate(): void
     {
         wp_clear_scheduled_hook('bexp_process_email_queue');
+        wp_clear_scheduled_hook('bexp_check_monthly_digest');
     }
 }

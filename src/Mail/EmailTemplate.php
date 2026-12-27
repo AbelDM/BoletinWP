@@ -265,6 +265,160 @@ final class EmailTemplate
     }
 
     /**
+     * Renderiza el HTML responsive del Resumen Mensual (recopilación de todo lo publicado en el mes).
+     *
+     * @param list<array<string, string>> $items
+     */
+    public function render_monthly_digest_email(
+        array $items,
+        string $month_label,
+        string $subscriber_name,
+        string $unsubscribe_url,
+        bool $is_test = false
+    ): string {
+        $cfg = $this->resolve_design();
+        $site_name = wp_specialchars_decode((string) get_bloginfo('name'), ENT_QUOTES);
+        $site_url = home_url('/');
+        $display_name = trim($subscriber_name) !== '' ? $subscriber_name : __('lector', 'boletin-express');
+        $logo_url = (string) $cfg['logo_url'];
+        $logo_height = (int) $cfg['logo_height'];
+        $header_align = (string) $cfg['header_align'];
+        $card_radius = (int) $cfg['card_radius'];
+        $btn_radius = (int) $cfg['btn_radius'];
+
+        $header_title = (string) $cfg['header_title'];
+        if ($header_title === '' && $logo_url === '') {
+            $header_title = $site_name;
+        }
+
+        $intro_tpl = (string) $this->options->get(
+            'monthly_digest_intro',
+            __('Hola {nombre}, aquí tienes la recopilación de todo lo que publicamos durante {mes} en {sitio}:', 'boletin-express')
+        );
+        $intro = strtr($intro_tpl, [
+            '{nombre}' => $display_name,
+            '{mes}'    => $month_label,
+            '{sitio}'  => $site_name,
+        ]);
+
+        $footer_text = strtr((string) $cfg['footer_text'], ['{nombre}' => $display_name, '{sitio}' => $site_name]);
+
+        ob_start();
+        ?>
+<!DOCTYPE html>
+<html lang="<?php echo esc_attr(get_bloginfo('language')); ?>">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?php echo esc_html(sprintf(__('Resumen mensual de %s', 'boletin-express'), $month_label)); ?></title>
+</head>
+<body style="margin:0;padding:0;background-color:<?php echo esc_attr((string) $cfg['outer_bg']); ?>;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:<?php echo esc_attr((string) $cfg['outer_bg']); ?>;width:100%;">
+        <tr>
+            <td align="center" style="padding:28px 14px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:<?php echo esc_attr((string) $cfg['card_bg']); ?>;border-radius:<?php echo esc_attr((string) $card_radius); ?>px;overflow:hidden;border:1px solid #e5e7eb;">
+                    <?php if ($is_test) : ?>
+                    <tr>
+                        <td style="background-color:#fef3c7;color:#92400e;font-size:12px;font-weight:600;text-align:center;padding:8px 16px;">
+                            <?php esc_html_e('CORREO DE PRUEBA — Resumen Mensual de Boletin WP', 'boletin-express'); ?>
+                        </td>
+                    </tr>
+                    <?php endif; ?>
+
+                    <tr>
+                        <td style="background-color:<?php echo esc_attr((string) $cfg['header_bg']); ?>;padding:24px 32px;text-align:<?php echo esc_attr($header_align); ?>;">
+                            <?php if ($logo_url !== '') : ?>
+                                <a href="<?php echo esc_url($site_url); ?>" style="text-decoration:none;display:inline-block;">
+                                    <img src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($site_name); ?>" style="max-height:<?php echo esc_attr((string) $logo_height); ?>px;height:<?php echo esc_attr((string) $logo_height); ?>px;width:auto;display:block;border:0;<?php echo $header_align === 'center' ? 'margin:0 auto;' : ($header_align === 'right' ? 'margin-left:auto;' : ''); ?>" />
+                                </a>
+                            <?php endif; ?>
+                            <?php if ($header_title !== '') : ?>
+                                <div style="margin-top:<?php echo $logo_url !== '' ? '10px' : '0'; ?>;">
+                                    <a href="<?php echo esc_url($site_url); ?>" style="text-decoration:none;font-size:<?php echo esc_attr((string) ((int) $cfg['header_title_size'])); ?>px;font-weight:<?php echo esc_attr((string) $cfg['header_title_weight']); ?>;color:<?php echo esc_attr((string) $cfg['header_title_color']); ?>;">
+                                        <?php echo esc_html($header_title); ?>
+                                    </a>
+                                </div>
+                            <?php endif; ?>
+                            <?php if ((string) $cfg['header_subtitle'] !== '') : ?>
+                                <div style="margin-top:6px;font-size:<?php echo esc_attr((string) ((int) $cfg['header_desc_size'])); ?>px;font-weight:<?php echo esc_attr((string) $cfg['header_desc_weight']); ?>;color:<?php echo esc_attr((string) $cfg['header_desc_color']); ?>;">
+                                    <?php echo esc_html((string) $cfg['header_subtitle']); ?>
+                                </div>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding:26px 32px 10px;color:<?php echo esc_attr((string) $cfg['text_color']); ?>;font-size:15px;line-height:1.6;">
+                            <h2 style="margin:0 0 10px;font-size:20px;color:<?php echo esc_attr((string) $cfg['title_color']); ?>;">
+                                <?php echo esc_html(sprintf(__('Recopilación de %s', 'boletin-express'), $month_label)); ?>
+                            </h2>
+                            <p style="margin:0;"><?php echo esc_html($intro); ?></p>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding:12px 32px 24px;">
+                            <?php foreach ($items as $item) : ?>
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #e5e7eb;border-radius:8px;margin-bottom:14px;overflow:hidden;">
+                                    <tr>
+                                        <td style="padding:16px 18px;">
+                                            <?php if (!empty($item['type_label'])) : ?>
+                                                <div style="margin-bottom:6px;">
+                                                    <span style="display:inline-block;padding:2px 8px;font-size:10px;font-weight:700;text-transform:uppercase;border-radius:9999px;background:#eff6ff;color:<?php echo esc_attr((string) $cfg['btn_bg']); ?>;">
+                                                        <?php echo esc_html((string) $item['type_label']); ?>
+                                                    </span>
+                                                    <?php if (!empty($item['date'])) : ?>
+                                                        <span style="font-size:11px;color:#6b7280;margin-left:6px;"><?php echo esc_html((string) $item['date']); ?></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            <?php endif; ?>
+
+                                            <h3 style="margin:0 0 8px;font-size:17px;line-height:1.35;">
+                                                <a href="<?php echo esc_url((string) ($item['url'] ?? $site_url)); ?>" style="color:<?php echo esc_attr((string) $cfg['title_color']); ?>;text-decoration:none;">
+                                                    <?php echo esc_html((string) ($item['title'] ?? '')); ?>
+                                                </a>
+                                            </h3>
+
+                                            <?php if (!empty($item['excerpt'])) : ?>
+                                                <p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:<?php echo esc_attr((string) $cfg['text_color']); ?>;">
+                                                    <?php echo esc_html((string) $item['excerpt']); ?>
+                                                </p>
+                                            <?php endif; ?>
+
+                                            <a href="<?php echo esc_url((string) ($item['url'] ?? $site_url)); ?>" style="display:inline-block;padding:8px 16px;font-size:13px;font-weight:600;border-radius:<?php echo esc_attr((string) $btn_radius); ?>px;background-color:<?php echo esc_attr((string) $cfg['btn_bg']); ?>;color:<?php echo esc_attr((string) $cfg['btn_color']); ?>;text-decoration:none;">
+                                                <?php echo esc_html((string) $cfg['btn_text']); ?>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </table>
+                            <?php endforeach; ?>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="background-color:<?php echo esc_attr((string) $cfg['footer_bg']); ?>;padding:20px 32px;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;line-height:1.6;color:<?php echo esc_attr((string) $cfg['footer_text_color']); ?>;">
+                            <?php if ($footer_text !== '') : ?>
+                                <p style="margin:0 0 8px;"><?php echo esc_html($footer_text); ?></p>
+                            <?php endif; ?>
+                            <p style="margin:0;">
+                                <a href="<?php echo esc_url($unsubscribe_url); ?>" style="color:<?php echo esc_attr((string) $cfg['footer_text_color']); ?>;text-decoration:underline;">
+                                    <?php echo esc_html((string) $cfg['unsubscribe_text']); ?>
+                                </a>
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+        <?php
+
+        return (string) ob_get_clean();
+    }
+
+    /**
      * Combina opciones guardadas con sobrescrituras de vista previa en vivo.
      *
      * @param array<string, mixed> $overrides

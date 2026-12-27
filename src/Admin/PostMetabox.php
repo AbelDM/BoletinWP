@@ -43,14 +43,7 @@ final class PostMetabox
      */
     private function enabled_post_types(): array
     {
-        $raw = $this->options->get('enabled_post_types', ['post']);
-        if (!is_array($raw) || $raw === []) {
-            return ['post'];
-        }
-
-        $clean = array_values(array_unique(array_filter(array_map('sanitize_key', $raw))));
-
-        return $clean !== [] ? $clean : ['post'];
+        return PostPublisher::resolve_enabled_post_types($this->options);
     }
 
     /**

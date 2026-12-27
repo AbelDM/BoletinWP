@@ -12,6 +12,7 @@ namespace BoletinExpress\Admin;
 use BoletinExpress\Admin\Views\EntriesTab;
 use BoletinExpress\Admin\Views\FormsTab;
 use BoletinExpress\Admin\Views\ImportExportTab;
+use BoletinExpress\Admin\Views\NewsletterDesignerTab;
 use BoletinExpress\Admin\Views\QueueTab;
 use BoletinExpress\Admin\Views\SettingsTab;
 use BoletinExpress\Admin\Views\SubscribersTab;
@@ -24,6 +25,7 @@ use BoletinExpress\Database\QueueRepository;
 use BoletinExpress\Database\SubscriberRepository;
 use BoletinExpress\Forms\FieldRegistry;
 use BoletinExpress\Forms\TemplateLibrary;
+use BoletinExpress\Mail\EmailTemplate;
 use BoletinExpress\Updater\GitHubUpdater;
 
 defined('ABSPATH') || exit;
@@ -33,7 +35,7 @@ final class AdminPage
     public const MENU_SLUG = 'boletin-express';
 
     /** @var list<string> */
-    private const TABS = ['forms', 'entries', 'subscribers', 'import-export', 'queue', 'settings', 'updates'];
+    private const TABS = ['forms', 'entries', 'newsletter-designer', 'subscribers', 'import-export', 'queue', 'settings', 'updates'];
 
     private Options $options;
     private SubscriberRepository $subscribers;
@@ -43,6 +45,7 @@ final class AdminPage
     private GitHubUpdater $updater;
     private FormRepository $forms;
     private EntryRepository $entries;
+    private EmailTemplate $email_template;
 
     public function __construct(
         Options $options,
@@ -52,7 +55,8 @@ final class AdminPage
         ImportExportService $import_export,
         GitHubUpdater $updater,
         FormRepository $forms,
-        EntryRepository $entries
+        EntryRepository $entries,
+        EmailTemplate $email_template
     ) {
         $this->options = $options;
         $this->subscribers = $subscribers;
@@ -62,6 +66,7 @@ final class AdminPage
         $this->updater = $updater;
         $this->forms = $forms;
         $this->entries = $entries;
+        $this->email_template = $email_template;
     }
 
     /**
@@ -137,6 +142,14 @@ final class AdminPage
             BEXP_VERSION,
             true
         );
+
+        wp_enqueue_script(
+            'bexp-newsletter-designer',
+            BEXP_PLUGIN_URL . 'assets/js/newsletter-designer.js',
+            [],
+            BEXP_VERSION,
+            true
+        );
     }
 
     /**
@@ -193,6 +206,9 @@ final class AdminPage
             case 'save_settings':
                 $this->action_save_settings();
                 break;
+            case 'save_email_design':
+                $this->action_save_email_design();
+                break;
             case 'check_updates':
                 $this->action_check_updates();
                 break;
@@ -233,13 +249,14 @@ final class AdminPage
         }
 
         $tabs = [
-            'forms'         => __('Formularios', 'boletin-express'),
-            'entries'       => __('Entradas y Encuestas', 'boletin-express'),
-            'subscribers'   => __('Suscriptores', 'boletin-express'),
-            'import-export' => __('Importar / Exportar', 'boletin-express'),
-            'queue'         => __('Cola de envíos', 'boletin-express'),
-            'settings'      => __('Configuración', 'boletin-express'),
-            'updates'       => __('Actualizaciones', 'boletin-express'),
+            'forms'               => __('Formularios', 'boletin-express'),
+            'entries'             => __('Entradas y Encuestas', 'boletin-express'),
+            'newsletter-designer' => __('Diseñador de Boletín', 'boletin-express'),
+            'subscribers'         => __('Suscriptores', 'boletin-express'),
+            'import-export'       => __('Importar / Exportar', 'boletin-express'),
+            'queue'               => __('Cola de envíos', 'boletin-express'),
+            'settings'            => __('Configuración', 'boletin-express'),
+            'updates'             => __('Actualizaciones', 'boletin-express'),
         ];
 
         $notice = $this->consume_notice();
@@ -286,6 +303,9 @@ final class AdminPage
                 switch ($active_tab) {
                     case 'entries':
                         (new EntriesTab($this->forms, $this->entries))->render();
+                        break;
+                    case 'newsletter-designer':
+                        (new NewsletterDesignerTab($this->options, $this->email_template))->render();
                         break;
                     case 'subscribers':
                         (new SubscribersTab($this->subscribers))->render();
@@ -590,6 +610,47 @@ final class AdminPage
         }
 
         $this->redirect_with_notice('settings', 'success', __('Configuración guardada correctamente.', 'boletin-express'));
+    }
+
+    private function action_save_email_design(): void
+    {
+        check_admin_referer('bexp_save_email_design_nonce', 'bexp_nonce');
+
+        $valid_align = ['left', 'center', 'right'];
+        $header_align = isset($_POST['email_header_align']) && in_array(sanitize_key((string) wp_unslash($_POST['email_header_align'])), $valid_align, true)
+            ? sanitize_key((string) wp_unslash($_POST['email_header_align']))
+            : 'left';
+        $btn_align = isset($_POST['email_btn_align']) && in_array(sanitize_key((string) wp_unslash($_POST['email_btn_align'])), $valid_align, true)
+            ? sanitize_key((string) wp_unslash($_POST['email_btn_align']))
+            : 'left';
+
+        $this->options->update([
+            'logo_url'                  => isset($_POST['logo_url']) ? esc_url_raw(trim((string) wp_unslash($_POST['logo_url']))) : '',
+            'email_header_bg'           => (isset($_POST['email_header_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_header_bg'])) : '#2563eb') ?: '#2563eb',
+            'email_header_text_color'   => (isset($_POST['email_header_text_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_header_text_color'])) : '#ffffff') ?: '#ffffff',
+            'email_header_align'        => $header_align,
+            'email_header_subtitle'     => isset($_POST['email_header_subtitle']) ? sanitize_text_field((string) wp_unslash($_POST['email_header_subtitle'])) : '',
+            'email_outer_bg'            => (isset($_POST['email_outer_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_outer_bg'])) : '#f3f4f6') ?: '#f3f4f6',
+            'email_card_bg'             => (isset($_POST['email_card_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_card_bg'])) : '#ffffff') ?: '#ffffff',
+            'email_card_radius'         => max(0, min(28, isset($_POST['email_card_radius']) ? (int) $_POST['email_card_radius'] : 12)),
+            'email_greeting'            => isset($_POST['email_greeting']) ? sanitize_text_field((string) wp_unslash($_POST['email_greeting'])) : '',
+            'email_show_featured_image' => !empty($_POST['email_show_featured_image']),
+            'email_title_color'         => (isset($_POST['email_title_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_title_color'])) : '#111827') ?: '#111827',
+            'email_title_size'          => max(16, min(36, isset($_POST['email_title_size']) ? (int) $_POST['email_title_size'] : 23)),
+            'email_text_color'          => (isset($_POST['email_text_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_text_color'])) : '#4b5563') ?: '#4b5563',
+            'excerpt_words'             => max(10, min(150, isset($_POST['excerpt_words']) ? (int) $_POST['excerpt_words'] : 35)),
+            'email_btn_text'            => isset($_POST['email_btn_text']) ? sanitize_text_field((string) wp_unslash($_POST['email_btn_text'])) : __('Leer nota completa', 'boletin-express'),
+            'email_btn_bg'              => (isset($_POST['email_btn_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_btn_bg'])) : '#2563eb') ?: '#2563eb',
+            'email_btn_color'           => (isset($_POST['email_btn_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_btn_color'])) : '#ffffff') ?: '#ffffff',
+            'email_btn_radius'          => max(0, min(30, isset($_POST['email_btn_radius']) ? (int) $_POST['email_btn_radius'] : 8)),
+            'email_btn_align'           => $btn_align,
+            'email_footer_bg'           => (isset($_POST['email_footer_bg']) ? sanitize_hex_color((string) wp_unslash($_POST['email_footer_bg'])) : '#f9fafb') ?: '#f9fafb',
+            'email_footer_text_color'   => (isset($_POST['email_footer_text_color']) ? sanitize_hex_color((string) wp_unslash($_POST['email_footer_text_color'])) : '#6b7280') ?: '#6b7280',
+            'email_footer_text'         => isset($_POST['email_footer_text']) ? sanitize_text_field((string) wp_unslash($_POST['email_footer_text'])) : '',
+            'email_unsubscribe_text'    => isset($_POST['email_unsubscribe_text']) ? sanitize_text_field((string) wp_unslash($_POST['email_unsubscribe_text'])) : __('Cancelar suscripción en 1 clic', 'boletin-express'),
+        ]);
+
+        $this->redirect_with_notice('newsletter-designer', 'success', __('Diseño del boletín guardado correctamente.', 'boletin-express'));
     }
 
     private function action_check_updates(): void

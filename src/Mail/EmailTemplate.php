@@ -1,6 +1,6 @@
 <?php
 /**
- * Generador de plantilla HTML responsive para correos de nuevas publicaciones.
+ * Generador de plantilla HTML responsive personalizable para correos de nuevas publicaciones.
  *
  * @package BoletinExpress\Mail
  */
@@ -47,29 +47,50 @@ final class EmailTemplate
 
     /**
      * Renderiza el HTML responsive compatible con Gmail, Outlook y móviles.
+     *
+     * @param array<string, mixed> $overrides Sobrescrituras temporales (usado en vista previa en vivo).
      */
-    public function render_post_email(\WP_Post $post, string $subscriber_name, string $unsubscribe_url, bool $is_test = false): string
-    {
+    public function render_post_email(
+        \WP_Post $post,
+        string $subscriber_name,
+        string $unsubscribe_url,
+        bool $is_test = false,
+        array $overrides = []
+    ): string {
+        $cfg = $this->resolve_design($overrides);
+
         $site_name = wp_specialchars_decode((string) get_bloginfo('name'), ENT_QUOTES);
         $site_url = home_url('/');
-        $accent = sanitize_hex_color((string) $this->options->get('accent_color', '#2563eb')) ?: '#2563eb';
-        $excerpt_words = max(10, min(150, (int) $this->options->get('excerpt_words', 35)));
-
         $display_name = trim($subscriber_name) !== '' ? $subscriber_name : __('lector', 'boletin-express');
-        $post_title = wp_specialchars_decode(get_the_title($post), ENT_QUOTES);
-        $post_url = (string) get_permalink($post);
-        $excerpt = $this->build_excerpt($post, $excerpt_words);
-        $thumbnail_url = $this->get_featured_image_url($post->ID);
-        $logo_url = $this->get_site_logo_url();
 
-        $greeting = sprintf(
-            /* translators: 1: Nombre del suscriptor, 2: Nombre del sitio. */
-            __('Hola %1$s, tenemos una nueva nota en %2$s:', 'boletin-express'),
-            $display_name,
-            $site_name
+        $post_title = wp_specialchars_decode(get_the_title($post), ENT_QUOTES);
+        $post_url = $post->ID > 0 ? (string) get_permalink($post) : $site_url;
+        $excerpt = $this->build_excerpt($post, (int) $cfg['excerpt_words']);
+        $thumbnail_url = !empty($cfg['show_featured_image']) ? $this->get_featured_image_url($post->ID) : '';
+        $logo_url = (string) $cfg['logo_url'];
+
+        $greeting = strtr(
+            (string) $cfg['greeting'],
+            [
+                '{nombre}' => $display_name,
+                '{sitio}'  => $site_name,
+            ]
+        );
+
+        $footer_text = strtr(
+            (string) $cfg['footer_text'],
+            [
+                '{nombre}' => $display_name,
+                '{sitio}'  => $site_name,
+            ]
         );
 
         $preheader = wp_trim_words($post_title . ' — ' . $excerpt, 20, '...');
+        $btn_align = (string) $cfg['btn_align'];
+        $header_align = (string) $cfg['header_align'];
+        $card_radius = (int) $cfg['card_radius'];
+        $btn_radius = (int) $cfg['btn_radius'];
+        $title_size = (int) $cfg['title_size'];
 
         ob_start();
         ?>
@@ -81,40 +102,47 @@ final class EmailTemplate
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title><?php echo esc_html($post_title); ?></title>
 </head>
-<body style="margin:0;padding:0;background-color:#f3f4f6;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<body style="margin:0;padding:0;background-color:<?php echo esc_attr((string) $cfg['outer_bg']); ?>;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;">
         <?php echo esc_html($preheader); ?>
     </div>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f3f4f6;width:100%;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:<?php echo esc_attr((string) $cfg['outer_bg']); ?>;width:100%;">
         <tr>
             <td align="center" style="padding:28px 14px;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:<?php echo esc_attr((string) $cfg['card_bg']); ?>;border-radius:<?php echo esc_attr((string) $card_radius); ?>px;overflow:hidden;border:1px solid #e5e7eb;">
                     <?php if ($is_test) : ?>
                     <tr>
                         <td style="background-color:#fef3c7;color:#92400e;font-size:12px;font-weight:600;text-align:center;padding:8px 16px;border-bottom:1px solid #fde68a;">
-                            <?php esc_html_e('CORREO DE PRUEBA — Enviado desde el editor de Boletin WP', 'boletin-express'); ?>
+                            <?php esc_html_e('CORREO DE PRUEBA — Enviado desde Boletin WP', 'boletin-express'); ?>
                         </td>
                     </tr>
                     <?php endif; ?>
 
                     <tr>
-                        <td style="background-color:<?php echo esc_attr($accent); ?>;padding:24px 32px;text-align:left;">
-                            <a href="<?php echo esc_url($site_url); ?>" style="text-decoration:none;color:#ffffff;">
+                        <td style="background-color:<?php echo esc_attr((string) $cfg['header_bg']); ?>;padding:24px 32px;text-align:<?php echo esc_attr($header_align); ?>;">
+                            <a href="<?php echo esc_url($site_url); ?>" style="text-decoration:none;color:<?php echo esc_attr((string) $cfg['header_text_color']); ?>;display:inline-block;">
                                 <?php if ($logo_url !== '') : ?>
-                                    <img src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($site_name); ?>" style="max-height:44px;width:auto;display:block;border:0;" />
+                                    <img src="<?php echo esc_url($logo_url); ?>" alt="<?php echo esc_attr($site_name); ?>" style="max-height:48px;width:auto;display:block;border:0;<?php echo $header_align === 'center' ? 'margin:0 auto;' : ($header_align === 'right' ? 'margin-left:auto;' : ''); ?>" />
                                 <?php else : ?>
-                                    <span style="font-size:21px;font-weight:700;color:#ffffff;letter-spacing:-0.01em;"><?php echo esc_html($site_name); ?></span>
+                                    <span style="font-size:21px;font-weight:700;color:<?php echo esc_attr((string) $cfg['header_text_color']); ?>;letter-spacing:-0.01em;"><?php echo esc_html($site_name); ?></span>
                                 <?php endif; ?>
                             </a>
+                            <?php if ((string) $cfg['header_subtitle'] !== '') : ?>
+                                <div style="margin-top:6px;font-size:13px;color:<?php echo esc_attr((string) $cfg['header_text_color']); ?>;opacity:0.9;">
+                                    <?php echo esc_html((string) $cfg['header_subtitle']); ?>
+                                </div>
+                            <?php endif; ?>
                         </td>
                     </tr>
 
+                    <?php if ($greeting !== '') : ?>
                     <tr>
-                        <td style="padding:28px 32px 12px;color:#374151;font-size:15px;line-height:1.6;">
+                        <td style="padding:26px 32px 10px;color:<?php echo esc_attr((string) $cfg['text_color']); ?>;font-size:15px;line-height:1.6;">
                             <p style="margin:0;"><?php echo esc_html($greeting); ?></p>
                         </td>
                     </tr>
+                    <?php endif; ?>
 
                     <?php if ($thumbnail_url !== '') : ?>
                     <tr>
@@ -128,32 +156,38 @@ final class EmailTemplate
 
                     <tr>
                         <td style="padding:22px 32px 28px;">
-                            <h1 style="margin:0 0 14px;font-size:23px;line-height:1.3;font-weight:700;color:#111827;">
-                                <a href="<?php echo esc_url($post_url); ?>" style="color:#111827;text-decoration:none;">
+                            <h1 style="margin:0 0 14px;font-size:<?php echo esc_attr((string) $title_size); ?>px;line-height:1.3;font-weight:700;color:<?php echo esc_attr((string) $cfg['title_color']); ?>;">
+                                <a href="<?php echo esc_url($post_url); ?>" style="color:<?php echo esc_attr((string) $cfg['title_color']); ?>;text-decoration:none;">
                                     <?php echo esc_html($post_title); ?>
                                 </a>
                             </h1>
 
                             <?php if ($excerpt !== '') : ?>
-                            <p style="margin:0 0 26px;font-size:15px;line-height:1.65;color:#4b5563;">
+                            <p style="margin:0 0 26px;font-size:15px;line-height:1.65;color:<?php echo esc_attr((string) $cfg['text_color']); ?>;">
                                 <?php echo esc_html($excerpt); ?>
                             </p>
                             <?php endif; ?>
 
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                                 <tr>
-                                    <td align="center" style="border-radius:8px;background-color:<?php echo esc_attr($accent); ?>;">
-                                        <!--[if mso]>
-                                        <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="<?php echo esc_url($post_url); ?>" style="height:44px;v-text-anchor:middle;width:210px;" arcsize="18%" stroke="f" fillcolor="<?php echo esc_attr($accent); ?>">
-                                        <w:anchorlock/>
-                                        <center style="color:#ffffff;font-family:Segoe UI,Arial,sans-serif;font-size:15px;font-weight:bold;"><?php esc_html_e('Leer nota completa', 'boletin-express'); ?></center>
-                                        </v:roundrect>
-                                        <![endif]-->
-                                        <!--[if !mso]><!-->
-                                        <a href="<?php echo esc_url($post_url); ?>" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">
-                                            <?php esc_html_e('Leer nota completa', 'boletin-express'); ?>
-                                        </a>
-                                        <!--<![endif]-->
+                                    <td align="<?php echo esc_attr($btn_align); ?>">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                            <tr>
+                                                <td align="center" style="border-radius:<?php echo esc_attr((string) $btn_radius); ?>px;background-color:<?php echo esc_attr((string) $cfg['btn_bg']); ?>;">
+                                                    <!--[if mso]>
+                                                    <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="<?php echo esc_url($post_url); ?>" style="height:44px;v-text-anchor:middle;width:220px;" arcsize="18%" stroke="f" fillcolor="<?php echo esc_attr((string) $cfg['btn_bg']); ?>">
+                                                    <w:anchorlock/>
+                                                    <center style="color:<?php echo esc_attr((string) $cfg['btn_color']); ?>;font-family:Segoe UI,Arial,sans-serif;font-size:15px;font-weight:bold;"><?php echo esc_html((string) $cfg['btn_text']); ?></center>
+                                                    </v:roundrect>
+                                                    <![endif]-->
+                                                    <!--[if !mso]><!-->
+                                                    <a href="<?php echo esc_url($post_url); ?>" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:15px;font-weight:600;color:<?php echo esc_attr((string) $cfg['btn_color']); ?>;text-decoration:none;border-radius:<?php echo esc_attr((string) $btn_radius); ?>px;">
+                                                        <?php echo esc_html((string) $cfg['btn_text']); ?>
+                                                    </a>
+                                                    <!--<![endif]-->
+                                                </td>
+                                            </tr>
+                                        </table>
                                     </td>
                                 </tr>
                             </table>
@@ -161,21 +195,15 @@ final class EmailTemplate
                     </tr>
 
                     <tr>
-                        <td style="background-color:#f9fafb;padding:20px 32px;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;line-height:1.6;color:#6b7280;">
+                        <td style="background-color:<?php echo esc_attr((string) $cfg['footer_bg']); ?>;padding:20px 32px;border-top:1px solid #e5e7eb;text-align:center;font-size:12px;line-height:1.6;color:<?php echo esc_attr((string) $cfg['footer_text_color']); ?>;">
+                            <?php if ($footer_text !== '') : ?>
                             <p style="margin:0 0 8px;">
-                                <?php
-                                echo esc_html(
-                                    sprintf(
-                                        /* translators: %s: Nombre del sitio web. */
-                                        __('Recibiste este correo porque te suscribiste al boletín de %s.', 'boletin-express'),
-                                        $site_name
-                                    )
-                                );
-                                ?>
+                                <?php echo esc_html($footer_text); ?>
                             </p>
+                            <?php endif; ?>
                             <p style="margin:0;">
-                                <a href="<?php echo esc_url($unsubscribe_url); ?>" style="color:#4b5563;text-decoration:underline;">
-                                    <?php esc_html_e('Cancelar suscripción en 1 clic', 'boletin-express'); ?>
+                                <a href="<?php echo esc_url($unsubscribe_url); ?>" style="color:<?php echo esc_attr((string) $cfg['footer_text_color']); ?>;text-decoration:underline;">
+                                    <?php echo esc_html((string) $cfg['unsubscribe_text']); ?>
                                 </a>
                             </p>
                         </td>
@@ -191,6 +219,55 @@ final class EmailTemplate
         $html = (string) ob_get_clean();
 
         return (string) apply_filters('bexp_post_email_html', $html, $post, $subscriber_name, $unsubscribe_url, $is_test);
+    }
+
+    /**
+     * Combina opciones guardadas con sobrescrituras de vista previa en vivo.
+     *
+     * @param array<string, mixed> $overrides
+     * @return array<string, mixed>
+     */
+    public function resolve_design(array $overrides = []): array
+    {
+        $accent = sanitize_hex_color((string) $this->options->get('accent_color', '#2563eb')) ?: '#2563eb';
+        $get = function (string $key, $fallback) use ($overrides) {
+            return array_key_exists($key, $overrides) ? $overrides[$key] : $this->options->get($key, $fallback);
+        };
+
+        $valid_align = ['left', 'center', 'right'];
+        $header_align = in_array((string) $get('email_header_align', 'left'), $valid_align, true) ? (string) $get('email_header_align', 'left') : 'left';
+        $btn_align = in_array((string) $get('email_btn_align', 'left'), $valid_align, true) ? (string) $get('email_btn_align', 'left') : 'left';
+
+        $logo = esc_url_raw((string) $get('logo_url', ''));
+        if ($logo === '') {
+            $logo = $this->get_site_logo_url();
+        }
+
+        return [
+            'logo_url'            => $logo,
+            'header_bg'           => sanitize_hex_color((string) $get('email_header_bg', $accent)) ?: $accent,
+            'header_text_color'   => sanitize_hex_color((string) $get('email_header_text_color', '#ffffff')) ?: '#ffffff',
+            'header_align'        => $header_align,
+            'header_subtitle'     => sanitize_text_field((string) $get('email_header_subtitle', '')),
+            'outer_bg'            => sanitize_hex_color((string) $get('email_outer_bg', '#f3f4f6')) ?: '#f3f4f6',
+            'card_bg'             => sanitize_hex_color((string) $get('email_card_bg', '#ffffff')) ?: '#ffffff',
+            'card_radius'         => max(0, min(28, (int) $get('email_card_radius', 12))),
+            'greeting'            => sanitize_text_field((string) $get('email_greeting', __('Hola {nombre}, tenemos una nueva nota en {sitio}:', 'boletin-express'))),
+            'show_featured_image' => !empty($get('email_show_featured_image', true)),
+            'title_color'         => sanitize_hex_color((string) $get('email_title_color', '#111827')) ?: '#111827',
+            'title_size'          => max(16, min(36, (int) $get('email_title_size', 23))),
+            'text_color'          => sanitize_hex_color((string) $get('email_text_color', '#4b5563')) ?: '#4b5563',
+            'excerpt_words'       => max(10, min(150, (int) $get('excerpt_words', 35))),
+            'btn_text'            => sanitize_text_field((string) $get('email_btn_text', __('Leer nota completa', 'boletin-express'))) ?: __('Leer nota completa', 'boletin-express'),
+            'btn_bg'              => sanitize_hex_color((string) $get('email_btn_bg', $accent)) ?: $accent,
+            'btn_color'           => sanitize_hex_color((string) $get('email_btn_color', '#ffffff')) ?: '#ffffff',
+            'btn_radius'          => max(0, min(30, (int) $get('email_btn_radius', 8))),
+            'btn_align'           => $btn_align,
+            'footer_bg'           => sanitize_hex_color((string) $get('email_footer_bg', '#f9fafb')) ?: '#f9fafb',
+            'footer_text_color'   => sanitize_hex_color((string) $get('email_footer_text_color', '#6b7280')) ?: '#6b7280',
+            'footer_text'         => sanitize_text_field((string) $get('email_footer_text', __('Recibiste este correo porque te suscribiste al boletín de {sitio}.', 'boletin-express'))),
+            'unsubscribe_text'    => sanitize_text_field((string) $get('email_unsubscribe_text', __('Cancelar suscripción en 1 clic', 'boletin-express'))) ?: __('Cancelar suscripción en 1 clic', 'boletin-express'),
+        ];
     }
 
     /**
@@ -215,7 +292,7 @@ final class EmailTemplate
      */
     private function get_featured_image_url(int $post_id): string
     {
-        if (!has_post_thumbnail($post_id)) {
+        if ($post_id <= 0 || !has_post_thumbnail($post_id)) {
             return '';
         }
 
@@ -225,15 +302,10 @@ final class EmailTemplate
     }
 
     /**
-     * Obtiene la URL del logo configurado en ajustes o el logo del tema.
+     * Obtiene la URL del logo del tema si no se configuró un logo personalizado.
      */
     private function get_site_logo_url(): string
     {
-        $configured_logo = esc_url_raw((string) $this->options->get('logo_url', ''));
-        if ($configured_logo !== '') {
-            return $configured_logo;
-        }
-
         $custom_logo_id = (int) get_theme_mod('custom_logo', 0);
         if ($custom_logo_id <= 0) {
             return '';

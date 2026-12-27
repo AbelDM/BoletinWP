@@ -11,6 +11,7 @@ namespace BoletinExpress;
 
 use BoletinExpress\Admin\AdminPage;
 use BoletinExpress\Admin\ImportExportService;
+use BoletinExpress\Admin\NewsletterDesignerAjax;
 use BoletinExpress\Admin\PostMetabox;
 use BoletinExpress\Automation\CronProcessor;
 use BoletinExpress\Automation\PostPublisher;
@@ -129,6 +130,9 @@ final class Plugin
             $builder_ajax = new BuilderAjax($this->forms, $this->entries);
             $builder_ajax->register();
 
+            $designer_ajax = new NewsletterDesignerAjax($this->options, $this->email_template, $this->mailer);
+            $designer_ajax->register();
+
             $admin_page = new AdminPage(
                 $this->options,
                 $this->subscribers,
@@ -137,7 +141,8 @@ final class Plugin
                 $import_export,
                 $updater,
                 $this->forms,
-                $this->entries
+                $this->entries,
+                $this->email_template
             );
             $admin_page->register();
         }

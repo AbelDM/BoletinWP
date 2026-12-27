@@ -129,6 +129,24 @@ final class FormRenderer
             $submit_text = __('Enviar', 'boletin-express');
         }
 
+        $display_title = $show_title && !empty($settings['show_title']);
+        $hide_labels_class = empty($settings['show_labels']) ? ' bexp-hide-labels' : '';
+        $btn_anim_class = ' bexp-anim-' . sanitize_key((string) ($settings['btn_animation'] ?? 'lift'));
+
+        $style_vars = sprintf(
+            '--bexp-accent:%s;--bexp-title-color:%s;--bexp-title-size:%dpx;--bexp-title-weight:%s;--bexp-btn-bg:%s;--bexp-btn-hover-bg:%s;--bexp-btn-color:%s;--bexp-btn-hover-color:%s;--bexp-btn-size:%dpx;--bexp-btn-weight:%s;',
+            $accent,
+            (string) $settings['title_color'],
+            (int) $settings['title_size'],
+            (string) $settings['title_weight'],
+            (string) $settings['btn_bg_color'],
+            (string) $settings['btn_hover_bg_color'],
+            (string) $settings['btn_text_color'],
+            (string) $settings['btn_hover_text_color'],
+            (int) $settings['btn_font_size'],
+            (string) $settings['btn_font_weight']
+        );
+
         // Agrupa campos en páginas según page_break (o 1 campo por paso en modo conversacional).
         $pages = $this->split_into_pages($fields, $layout === 'conversational');
         $total_pages = count($pages);
@@ -139,10 +157,10 @@ final class FormRenderer
         ob_start();
         ?>
         <div
-            class="bexp-pro-wrap bexp-theme-<?php echo esc_attr($theme); ?> bexp-mode-<?php echo esc_attr($layout); ?>"
-            style="--bexp-accent: <?php echo esc_attr($accent); ?>;"
+            class="bexp-pro-wrap bexp-theme-<?php echo esc_attr($theme); ?> bexp-mode-<?php echo esc_attr($layout); ?><?php echo esc_attr($hide_labels_class . $btn_anim_class); ?>"
+            style="<?php echo esc_attr($style_vars); ?>"
         >
-            <?php if ($show_title && !empty($form['title'])) : ?>
+            <?php if ($display_title && !empty($form['title'])) : ?>
                 <h3 class="bexp-pro-title"><?php echo esc_html((string) $form['title']); ?></h3>
             <?php endif; ?>
 

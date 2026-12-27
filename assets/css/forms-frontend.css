@@ -68,9 +68,22 @@
 
 .bexp-pro-title {
     margin: 0 0 1.25rem;
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--bexp-text);
+    font-size: var(--bexp-title-size, 22px);
+    font-weight: var(--bexp-title-weight, 700);
+    color: var(--bexp-title-color, var(--bexp-text));
+    line-height: 1.3;
+}
+
+.bexp-pro-wrap.bexp-hide-labels .bexp-pro-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* Barra de progreso multipaso */
@@ -339,24 +352,76 @@
 }
 
 .bexp-pro-btn {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     padding: 0.78rem 1.5rem;
-    font-size: 0.95rem;
-    font-weight: 600;
+    font-size: var(--bexp-btn-size, 15px);
+    font-weight: var(--bexp-btn-weight, 600);
     border: none;
     border-radius: 8px;
     cursor: pointer;
-    transition: opacity 0.15s ease;
+    transition: background-color 0.22s ease, color 0.22s ease, transform 0.2s ease, box-shadow 0.22s ease;
 }
 
 .bexp-pro-btn-submit,
 .bexp-pro-btn-next {
     margin-left: auto;
-    background: var(--bexp-accent);
-    color: #ffffff;
+    background: var(--bexp-btn-bg, var(--bexp-accent));
+    color: var(--bexp-btn-color, #ffffff);
+}
+
+.bexp-pro-btn-submit:hover:not(:disabled),
+.bexp-pro-btn-next:hover:not(:disabled) {
+    background: var(--bexp-btn-hover-bg, #1d4ed8);
+    color: var(--bexp-btn-hover-color, #ffffff);
+}
+
+/* Animaciones de botón */
+.bexp-anim-lift .bexp-pro-btn-submit:hover:not(:disabled),
+.bexp-anim-lift .bexp-pro-btn-next:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+}
+
+.bexp-anim-scale .bexp-pro-btn-submit:hover:not(:disabled),
+.bexp-anim-scale .bexp-pro-btn-next:hover:not(:disabled) {
+    transform: scale(1.03);
+}
+
+.bexp-anim-glow .bexp-pro-btn-submit:hover:not(:disabled),
+.bexp-anim-glow .bexp-pro-btn-next:hover:not(:disabled) {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--bexp-btn-hover-bg, var(--bexp-accent)) 32%, transparent), 0 8px 20px color-mix(in srgb, var(--bexp-btn-hover-bg, var(--bexp-accent)) 38%, transparent);
+}
+
+.bexp-anim-pulse .bexp-pro-btn-submit:hover:not(:disabled),
+.bexp-anim-pulse .bexp-pro-btn-next:hover:not(:disabled) {
+    animation: bexp-btn-pulse 0.8s ease infinite;
+}
+
+.bexp-anim-shine .bexp-pro-btn-submit::after,
+.bexp-anim-shine .bexp-pro-btn-next::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    transition: left 0.55s ease;
+}
+
+.bexp-anim-shine .bexp-pro-btn-submit:hover:not(:disabled)::after,
+.bexp-anim-shine .bexp-pro-btn-next:hover:not(:disabled)::after {
+    left: 140%;
+}
+
+@keyframes bexp-btn-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
 }
 
 .bexp-pro-btn-prev {

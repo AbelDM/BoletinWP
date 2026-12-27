@@ -546,9 +546,27 @@ final class AdminPage
 
         $new_interval = max(1, min(60, isset($_POST['cron_interval_minutes']) ? (int) $_POST['cron_interval_minutes'] : 5));
 
+        $valid_weights = ['400', '500', '600', '700', '800'];
+        $title_weight = isset($_POST['title_weight']) && in_array((string) wp_unslash($_POST['title_weight']), $valid_weights, true) ? (string) wp_unslash($_POST['title_weight']) : '700';
+        $btn_font_weight = isset($_POST['btn_font_weight']) && in_array((string) wp_unslash($_POST['btn_font_weight']), $valid_weights, true) ? (string) wp_unslash($_POST['btn_font_weight']) : '600';
+        $valid_anims = ['none', 'lift', 'pulse', 'shine', 'glow', 'scale'];
+        $btn_animation = isset($_POST['btn_animation']) && in_array(sanitize_key((string) wp_unslash($_POST['btn_animation'])), $valid_anims, true) ? sanitize_key((string) wp_unslash($_POST['btn_animation'])) : 'lift';
+
         $updated = [
             'accent_color'             => $accent_color ?: '#2563eb',
             'logo_url'                 => $logo_url,
+            'show_form_title'          => !empty($_POST['show_form_title']),
+            'show_field_labels'        => !empty($_POST['show_field_labels']),
+            'title_color'              => (isset($_POST['title_color']) ? sanitize_hex_color((string) wp_unslash($_POST['title_color'])) : '#111827') ?: '#111827',
+            'title_size'               => max(12, min(48, isset($_POST['title_size']) ? (int) $_POST['title_size'] : 20)),
+            'title_weight'             => $title_weight,
+            'btn_bg_color'             => (isset($_POST['btn_bg_color']) ? sanitize_hex_color((string) wp_unslash($_POST['btn_bg_color'])) : '#2563eb') ?: '#2563eb',
+            'btn_hover_bg_color'       => (isset($_POST['btn_hover_bg_color']) ? sanitize_hex_color((string) wp_unslash($_POST['btn_hover_bg_color'])) : '#1d4ed8') ?: '#1d4ed8',
+            'btn_text_color'           => (isset($_POST['btn_text_color']) ? sanitize_hex_color((string) wp_unslash($_POST['btn_text_color'])) : '#ffffff') ?: '#ffffff',
+            'btn_hover_text_color'     => (isset($_POST['btn_hover_text_color']) ? sanitize_hex_color((string) wp_unslash($_POST['btn_hover_text_color'])) : '#ffffff') ?: '#ffffff',
+            'btn_font_size'            => max(11, min(28, isset($_POST['btn_font_size']) ? (int) $_POST['btn_font_size'] : 15)),
+            'btn_font_weight'          => $btn_font_weight,
+            'btn_animation'            => $btn_animation,
             'form_title'               => isset($_POST['form_title']) ? sanitize_text_field((string) wp_unslash($_POST['form_title'])) : '',
             'form_description'         => isset($_POST['form_description']) ? sanitize_text_field((string) wp_unslash($_POST['form_description'])) : '',
             'form_name_placeholder'    => isset($_POST['form_name_placeholder']) ? sanitize_text_field((string) wp_unslash($_POST['form_name_placeholder'])) : '',

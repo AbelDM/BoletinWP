@@ -99,6 +99,8 @@ final class Shortcode
             'description'  => (string) $this->options->get('form_description', ''),
             'button_text'  => (string) $this->options->get('form_button_text', __('Suscribirme', 'boletin-express')),
             'accent_color' => (string) $this->options->get('accent_color', '#2563eb'),
+            'show_title'   => (bool) $this->options->get('show_form_title', true) ? 'true' : 'false',
+            'show_labels'  => (bool) $this->options->get('show_field_labels', true) ? 'true' : 'false',
             'layout'       => 'stacked',
         ];
 
@@ -108,6 +110,35 @@ final class Shortcode
         if (!$accent_color) {
             $accent_color = '#2563eb';
         }
+
+        $show_title = !in_array(strtolower((string) $args['show_title']), ['false', '0', 'no'], true);
+        $show_labels = !in_array(strtolower((string) $args['show_labels']), ['false', '0', 'no'], true);
+
+        $title_color = sanitize_hex_color((string) $this->options->get('title_color', '#111827')) ?: '#111827';
+        $title_size = max(12, min(48, (int) $this->options->get('title_size', 20)));
+        $title_weight = (string) $this->options->get('title_weight', '700');
+        $btn_bg = sanitize_hex_color((string) $this->options->get('btn_bg_color', $accent_color)) ?: $accent_color;
+        $btn_hover_bg = sanitize_hex_color((string) $this->options->get('btn_hover_bg_color', '#1d4ed8')) ?: '#1d4ed8';
+        $btn_text = sanitize_hex_color((string) $this->options->get('btn_text_color', '#ffffff')) ?: '#ffffff';
+        $btn_hover_text = sanitize_hex_color((string) $this->options->get('btn_hover_text_color', '#ffffff')) ?: '#ffffff';
+        $btn_size = max(11, min(28, (int) $this->options->get('btn_font_size', 15)));
+        $btn_weight = (string) $this->options->get('btn_font_weight', '600');
+        $btn_anim = sanitize_key((string) $this->options->get('btn_animation', 'lift'));
+
+        $style_vars = sprintf(
+            '--bexp-accent:%s;--bexp-title-color:%s;--bexp-title-size:%dpx;--bexp-title-weight:%s;--bexp-btn-bg:%s;--bexp-btn-hover-bg:%s;--bexp-btn-color:%s;--bexp-btn-hover-color:%s;--bexp-btn-size:%dpx;--bexp-btn-weight:%s;',
+            $accent_color,
+            $title_color,
+            $title_size,
+            $title_weight,
+            $btn_bg,
+            $btn_hover_bg,
+            $btn_text,
+            $btn_hover_text,
+            $btn_size,
+            $btn_weight
+        );
+        $extra_classes = ($show_labels ? '' : ' bexp-hide-labels') . ' bexp-anim-' . $btn_anim;
 
         $layout = $args['layout'] === 'inline' ? 'inline' : 'stacked';
         $title = sanitize_text_field((string) $args['title']);
@@ -133,10 +164,10 @@ final class Shortcode
 
         ob_start();
         ?>
-        <div class="bexp-card bexp-layout-<?php echo esc_attr($layout); ?>" style="--bexp-accent: <?php echo esc_attr($accent_color); ?>;">
-            <?php if ($title !== '' || $description !== '') : ?>
+        <div class="bexp-card bexp-layout-<?php echo esc_attr($layout); ?><?php echo esc_attr($extra_classes); ?>" style="<?php echo esc_attr($style_vars); ?>">
+            <?php if (($show_title && $title !== '') || $description !== '') : ?>
                 <div class="bexp-header">
-                    <?php if ($title !== '') : ?>
+                    <?php if ($show_title && $title !== '') : ?>
                         <h3 class="bexp-title"><?php echo esc_html($title); ?></h3>
                     <?php endif; ?>
                     <?php if ($description !== '') : ?>

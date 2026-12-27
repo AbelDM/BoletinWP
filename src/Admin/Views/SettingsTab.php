@@ -85,6 +85,65 @@ final class SettingsTab
                         </td>
                     </tr>
                     <tr>
+                        <th scope="row"><?php esc_html_e('Visibilidad en el formulario', 'boletin-express'); ?></th>
+                        <td>
+                            <label style="display:block;margin-bottom:6px;">
+                                <input type="checkbox" name="show_form_title" value="1" <?php checked(!empty($settings['show_form_title'])); ?> />
+                                <?php esc_html_e('Mostrar título del formulario', 'boletin-express'); ?>
+                            </label>
+                            <label style="display:block;">
+                                <input type="checkbox" name="show_field_labels" value="1" <?php checked(!empty($settings['show_field_labels'])); ?> />
+                                <?php esc_html_e('Mostrar nombre de los campos (etiquetas)', 'boletin-express'); ?>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?php esc_html_e('Estilo del título', 'boletin-express'); ?></th>
+                        <td style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+                            <label><?php esc_html_e('Color:', 'boletin-express'); ?> <input type="color" name="title_color" value="<?php echo esc_attr((string) $settings['title_color']); ?>" /></label>
+                            <label><?php esc_html_e('Tamaño (px):', 'boletin-express'); ?> <input type="number" name="title_size" min="12" max="48" class="small-text" value="<?php echo esc_attr((string) ((int) $settings['title_size'])); ?>" /></label>
+                            <label><?php esc_html_e('Grosor:', 'boletin-express'); ?>
+                                <select name="title_weight">
+                                    <?php foreach (['400' => 'Normal (400)', '500' => 'Medio (500)', '600' => 'Semi-negrita (600)', '700' => 'Negrita (700)', '800' => 'Extra (800)'] as $w => $lbl) : ?>
+                                        <option value="<?php echo esc_attr($w); ?>" <?php selected((string) $settings['title_weight'], $w); ?>><?php echo esc_html($lbl); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?php esc_html_e('Colores y Hover del botón', 'boletin-express'); ?></th>
+                        <td style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+                            <label><?php esc_html_e('Fondo:', 'boletin-express'); ?> <input type="color" name="btn_bg_color" value="<?php echo esc_attr((string) $settings['btn_bg_color']); ?>" /></label>
+                            <label><?php esc_html_e('Fondo Hover:', 'boletin-express'); ?> <input type="color" name="btn_hover_bg_color" value="<?php echo esc_attr((string) $settings['btn_hover_bg_color']); ?>" /></label>
+                            <label><?php esc_html_e('Texto:', 'boletin-express'); ?> <input type="color" name="btn_text_color" value="<?php echo esc_attr((string) $settings['btn_text_color']); ?>" /></label>
+                            <label><?php esc_html_e('Texto Hover:', 'boletin-express'); ?> <input type="color" name="btn_hover_text_color" value="<?php echo esc_attr((string) $settings['btn_hover_text_color']); ?>" /></label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><?php esc_html_e('Tipografía y animación del botón', 'boletin-express'); ?></th>
+                        <td style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+                            <label><?php esc_html_e('Tamaño (px):', 'boletin-express'); ?> <input type="number" name="btn_font_size" min="11" max="28" class="small-text" value="<?php echo esc_attr((string) ((int) $settings['btn_font_size'])); ?>" /></label>
+                            <label><?php esc_html_e('Grosor:', 'boletin-express'); ?>
+                                <select name="btn_font_weight">
+                                    <?php foreach (['400' => 'Normal (400)', '500' => 'Medio (500)', '600' => 'Semi-negrita (600)', '700' => 'Negrita (700)', '800' => 'Extra (800)'] as $w => $lbl) : ?>
+                                        <option value="<?php echo esc_attr($w); ?>" <?php selected((string) $settings['btn_font_weight'], $w); ?>><?php echo esc_html($lbl); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label><?php esc_html_e('Animación Hover:', 'boletin-express'); ?>
+                                <select name="btn_animation">
+                                    <option value="lift" <?php selected((string) $settings['btn_animation'], 'lift'); ?>><?php esc_html_e('Elevar suave (Lift)', 'boletin-express'); ?></option>
+                                    <option value="shine" <?php selected((string) $settings['btn_animation'], 'shine'); ?>><?php esc_html_e('Brillo deslizante (Shine)', 'boletin-express'); ?></option>
+                                    <option value="glow" <?php selected((string) $settings['btn_animation'], 'glow'); ?>><?php esc_html_e('Resplandor (Glow)', 'boletin-express'); ?></option>
+                                    <option value="scale" <?php selected((string) $settings['btn_animation'], 'scale'); ?>><?php esc_html_e('Zoom suave (Scale)', 'boletin-express'); ?></option>
+                                    <option value="pulse" <?php selected((string) $settings['btn_animation'], 'pulse'); ?>><?php esc_html_e('Pulso (Pulse)', 'boletin-express'); ?></option>
+                                    <option value="none" <?php selected((string) $settings['btn_animation'], 'none'); ?>><?php esc_html_e('Sin animación', 'boletin-express'); ?></option>
+                                </select>
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
                         <th scope="row"><label for="bexp-button-text"><?php esc_html_e('Texto del botón', 'boletin-express'); ?></label></th>
                         <td>
                             <input type="text" id="bexp-button-text" name="form_button_text" class="regular-text" value="<?php echo esc_attr((string) $settings['form_button_text']); ?>" />

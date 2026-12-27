@@ -178,6 +178,18 @@ final class FieldRegistry
             'theme'               => 'modern',
             'accent_color'        => '#2563eb',
             'layout_mode'         => 'standard',
+            'show_title'          => true,
+            'show_labels'         => true,
+            'title_color'         => '#111827',
+            'title_size'          => 22,
+            'title_weight'        => '700',
+            'btn_bg_color'        => '#2563eb',
+            'btn_hover_bg_color'  => '#1d4ed8',
+            'btn_text_color'      => '#ffffff',
+            'btn_hover_text_color'=> '#ffffff',
+            'btn_font_size'       => 15,
+            'btn_font_weight'     => '600',
+            'btn_animation'       => 'lift',
             'confirmation_type'   => 'message',
             'confirmation_msg'    => __('¡Gracias! Hemos recibido tu envío correctamente.', 'boletin-express'),
             'confirmation_url'    => '',
@@ -311,6 +323,16 @@ final class FieldRegistry
         $merged = wp_parse_args($raw, $defaults);
 
         $accent = sanitize_hex_color((string) ($merged['accent_color'] ?? '#2563eb')) ?: '#2563eb';
+        $title_color = sanitize_hex_color((string) ($merged['title_color'] ?? '#111827')) ?: '#111827';
+        $btn_bg = sanitize_hex_color((string) ($merged['btn_bg_color'] ?? $accent)) ?: $accent;
+        $btn_hover_bg = sanitize_hex_color((string) ($merged['btn_hover_bg_color'] ?? '#1d4ed8')) ?: '#1d4ed8';
+        $btn_text = sanitize_hex_color((string) ($merged['btn_text_color'] ?? '#ffffff')) ?: '#ffffff';
+        $btn_hover_text = sanitize_hex_color((string) ($merged['btn_hover_text_color'] ?? '#ffffff')) ?: '#ffffff';
+        $valid_weights = ['400', '500', '600', '700', '800'];
+        $title_weight = in_array((string) ($merged['title_weight'] ?? '700'), $valid_weights, true) ? (string) $merged['title_weight'] : '700';
+        $btn_font_weight = in_array((string) ($merged['btn_font_weight'] ?? '600'), $valid_weights, true) ? (string) $merged['btn_font_weight'] : '600';
+        $valid_anims = ['none', 'lift', 'pulse', 'shine', 'glow', 'scale'];
+        $btn_animation = in_array((string) ($merged['btn_animation'] ?? 'lift'), $valid_anims, true) ? (string) $merged['btn_animation'] : 'lift';
         $theme = in_array((string) ($merged['theme'] ?? 'modern'), ['modern', 'minimal', 'classic', 'dark'], true)
             ? (string) $merged['theme']
             : 'modern';
@@ -346,10 +368,22 @@ final class FieldRegistry
         $pay = is_array($merged['payment'] ?? null) ? $merged['payment'] : [];
 
         return [
-            'submit_text'       => sanitize_text_field((string) ($merged['submit_text'] ?? __('Enviar', 'boletin-express'))),
-            'theme'             => $theme,
-            'accent_color'      => $accent,
-            'layout_mode'       => $layout,
+            'submit_text'          => sanitize_text_field((string) ($merged['submit_text'] ?? __('Enviar', 'boletin-express'))),
+            'theme'                => $theme,
+            'accent_color'         => $accent,
+            'layout_mode'          => $layout,
+            'show_title'           => array_key_exists('show_title', $raw) ? !empty($raw['show_title']) : true,
+            'show_labels'          => array_key_exists('show_labels', $raw) ? !empty($raw['show_labels']) : true,
+            'title_color'          => $title_color,
+            'title_size'           => max(12, min(48, (int) ($merged['title_size'] ?? 22))),
+            'title_weight'         => $title_weight,
+            'btn_bg_color'         => $btn_bg,
+            'btn_hover_bg_color'   => $btn_hover_bg,
+            'btn_text_color'       => $btn_text,
+            'btn_hover_text_color' => $btn_hover_text,
+            'btn_font_size'        => max(11, min(28, (int) ($merged['btn_font_size'] ?? 15))),
+            'btn_font_weight'      => $btn_font_weight,
+            'btn_animation'        => $btn_animation,
             'confirmation_type' => $conf_type,
             'confirmation_msg'  => sanitize_textarea_field((string) ($merged['confirmation_msg'] ?? $defaults['confirmation_msg'])),
             'confirmation_url'  => esc_url_raw((string) ($merged['confirmation_url'] ?? '')),

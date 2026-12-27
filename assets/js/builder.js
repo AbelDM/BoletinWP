@@ -262,11 +262,26 @@
             var pay = s.payment || { enabled: false, provider: 'stripe', currency: 'USD', amount: '0.00', pay_url: '' };
 
             var html = '';
-            html += '<div class="bexp-inspector-section" style="border-top:none;padding-top:0;margin-top:0;"><h4>Diseño y Confirmación</h4>';
+            html += '<div class="bexp-inspector-section" style="border-top:none;padding-top:0;margin-top:0;"><h4>Diseño, Visibilidad y Tipografía</h4>';
             html += '<div class="bexp-inspector-group"><label>Tema visual</label><select id="s-theme"><option value="modern"' + (s.theme === 'modern' ? ' selected' : '') + '>Moderno</option><option value="minimal"' + (s.theme === 'minimal' ? ' selected' : '') + '>Minimalista</option><option value="classic"' + (s.theme === 'classic' ? ' selected' : '') + '>Clásico</option><option value="dark"' + (s.theme === 'dark' ? ' selected' : '') + '>Oscuro</option></select></div>';
             html += '<div class="bexp-inspector-group"><label>Modo de visualización</label><select id="s-layout"><option value="standard"' + (s.layout_mode === 'standard' ? ' selected' : '') + '>Estándar / Multipaso</option><option value="conversational"' + (s.layout_mode === 'conversational' ? ' selected' : '') + '>Conversacional (1 pregunta a la vez)</option></select></div>';
-            html += '<div class="bexp-inspector-group"><label>Color de acento</label><input type="color" id="s-accent" value="' + escHtml(s.accent_color || '#2563eb') + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label><input type="checkbox" id="s-show-title"' + (s.show_title !== false ? ' checked' : '') + ' /> Mostrar título del formulario</label></div>';
+            html += '<div class="bexp-inspector-group"><label><input type="checkbox" id="s-show-labels"' + (s.show_labels !== false ? ' checked' : '') + ' /> Mostrar nombre de los campos (etiquetas)</label></div>';
+            html += '<div class="bexp-inspector-group"><label>Color del título</label><input type="color" id="s-title-color" value="' + escHtml(s.title_color || '#111827') + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Tamaño del título (px)</label><input type="number" id="s-title-size" min="12" max="48" value="' + escHtml(s.title_size || 22) + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Grosor del título</label><select id="s-title-weight"><option value="400"' + (String(s.title_weight) === '400' ? ' selected' : '') + '>Normal (400)</option><option value="500"' + (String(s.title_weight) === '500' ? ' selected' : '') + '>Medio (500)</option><option value="600"' + (String(s.title_weight) === '600' ? ' selected' : '') + '>Semi-negrita (600)</option><option value="700"' + (String(s.title_weight || '700') === '700' ? ' selected' : '') + '>Negrita (700)</option><option value="800"' + (String(s.title_weight) === '800' ? ' selected' : '') + '>Extra negrita (800)</option></select></div>';
+            html += '<div class="bexp-inspector-group"><label>Color de acento general</label><input type="color" id="s-accent" value="' + escHtml(s.accent_color || '#2563eb') + '" /></div>';
+            html += '</div>';
+
+            html += '<div class="bexp-inspector-section"><h4>Estilo y Animación del Botón</h4>';
             html += '<div class="bexp-inspector-group"><label>Texto del botón</label><input type="text" id="s-submit" value="' + escHtml(s.submit_text || 'Enviar') + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Color de fondo del botón</label><input type="color" id="s-btn-bg" value="' + escHtml(s.btn_bg_color || s.accent_color || '#2563eb') + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Color de fondo Hover</label><input type="color" id="s-btn-hbg" value="' + escHtml(s.btn_hover_bg_color || '#1d4ed8') + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Color del texto del botón</label><input type="color" id="s-btn-col" value="' + escHtml(s.btn_text_color || '#ffffff') + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Color del texto Hover</label><input type="color" id="s-btn-hcol" value="' + escHtml(s.btn_hover_text_color || '#ffffff') + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Tamaño de texto del botón (px)</label><input type="number" id="s-btn-size" min="11" max="28" value="' + escHtml(s.btn_font_size || 15) + '" /></div>';
+            html += '<div class="bexp-inspector-group"><label>Grosor de texto del botón</label><select id="s-btn-weight"><option value="400"' + (String(s.btn_font_weight) === '400' ? ' selected' : '') + '>Normal (400)</option><option value="500"' + (String(s.btn_font_weight) === '500' ? ' selected' : '') + '>Medio (500)</option><option value="600"' + (String(s.btn_font_weight || '600') === '600' ? ' selected' : '') + '>Semi-negrita (600)</option><option value="700"' + (String(s.btn_font_weight) === '700' ? ' selected' : '') + '>Negrita (700)</option><option value="800"' + (String(s.btn_font_weight) === '800' ? ' selected' : '') + '>Extra negrita (800)</option></select></div>';
+            html += '<div class="bexp-inspector-group"><label>Animación al pasar el cursor (Hover)</label><select id="s-btn-anim"><option value="lift"' + ((s.btn_animation || 'lift') === 'lift' ? ' selected' : '') + '>Elevar suave (Lift)</option><option value="shine"' + (s.btn_animation === 'shine' ? ' selected' : '') + '>Brillo deslizante (Shine)</option><option value="glow"' + (s.btn_animation === 'glow' ? ' selected' : '') + '>Resplandor (Glow)</option><option value="scale"' + (s.btn_animation === 'scale' ? ' selected' : '') + '>Zoom suave (Scale)</option><option value="pulse"' + (s.btn_animation === 'pulse' ? ' selected' : '') + '>Pulso (Pulse)</option><option value="none"' + (s.btn_animation === 'none' ? ' selected' : '') + '>Sin animación</option></select></div>';
             html += '<div class="bexp-inspector-group"><label>Confirmación</label><select id="s-conf-type"><option value="message"' + (s.confirmation_type === 'message' ? ' selected' : '') + '>Mostrar mensaje</option><option value="redirect"' + (s.confirmation_type === 'redirect' ? ' selected' : '') + '>Redirigir a URL</option></select></div>';
             html += '<div class="bexp-inspector-group"><label>Mensaje de confirmación</label><textarea id="s-conf-msg" rows="2">' + escHtml(s.confirmation_msg || '') + '</textarea></div>';
             html += '<div class="bexp-inspector-group"><label>URL de redirección</label><input type="url" id="s-conf-url" value="' + escHtml(s.confirmation_url || '') + '" placeholder="https://" /></div>';
@@ -318,8 +333,20 @@
 
             sbind('s-theme', function (el) { state.settings.theme = el.value; });
             sbind('s-layout', function (el) { state.settings.layout_mode = el.value; });
+            sbind('s-show-title', function (el) { state.settings.show_title = el.checked; });
+            sbind('s-show-labels', function (el) { state.settings.show_labels = el.checked; });
+            sbind('s-title-color', function (el) { state.settings.title_color = el.value; });
+            sbind('s-title-size', function (el) { state.settings.title_size = parseInt(el.value || '22', 10); });
+            sbind('s-title-weight', function (el) { state.settings.title_weight = el.value; });
             sbind('s-accent', function (el) { state.settings.accent_color = el.value; });
             sbind('s-submit', function (el) { state.settings.submit_text = el.value; });
+            sbind('s-btn-bg', function (el) { state.settings.btn_bg_color = el.value; });
+            sbind('s-btn-hbg', function (el) { state.settings.btn_hover_bg_color = el.value; });
+            sbind('s-btn-col', function (el) { state.settings.btn_text_color = el.value; });
+            sbind('s-btn-hcol', function (el) { state.settings.btn_hover_text_color = el.value; });
+            sbind('s-btn-size', function (el) { state.settings.btn_font_size = parseInt(el.value || '15', 10); });
+            sbind('s-btn-weight', function (el) { state.settings.btn_font_weight = el.value; });
+            sbind('s-btn-anim', function (el) { state.settings.btn_animation = el.value; });
             sbind('s-conf-type', function (el) { state.settings.confirmation_type = el.value; });
             sbind('s-conf-msg', function (el) { state.settings.confirmation_msg = el.value; });
             sbind('s-conf-url', function (el) { state.settings.confirmation_url = el.value; });

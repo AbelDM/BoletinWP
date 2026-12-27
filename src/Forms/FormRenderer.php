@@ -369,23 +369,41 @@ final class FormRenderer
                         break;
 
                     case 'radio':
-                        echo '<div class="bexp-pro-choices">';
+                        echo '<div class="bexp-pro-choices bexp-choices-radio">';
                         foreach ($options as $idx => $opt) {
                             $opt_id = $input_id . '-' . $idx;
-                            echo '<label class="bexp-pro-choice" for="' . esc_attr($opt_id) . '">';
-                            echo '<input id="' . esc_attr($opt_id) . '" type="radio" name="fields[' . esc_attr($id) . ']" value="' . esc_attr((string) $opt) . '"' . ($idx === 0 ? $req_attr : '') . ' />';
-                            echo '<span>' . esc_html((string) $opt) . '</span></label>';
+                            echo '<label class="bexp-pro-choice bexp-choice-radio" for="' . esc_attr($opt_id) . '">';
+                            echo '<input id="' . esc_attr($opt_id) . '" class="bexp-choice-input" type="radio" name="fields[' . esc_attr($id) . ']" value="' . esc_attr((string) $opt) . '"' . ($idx === 0 ? $req_attr : '') . ' />';
+                            echo '<span class="bexp-choice-control bexp-control-radio" aria-hidden="true"></span>';
+                            echo '<span class="bexp-choice-text">' . esc_html((string) $opt) . '</span></label>';
                         }
                         echo '</div>';
                         break;
 
                     case 'checkbox':
-                        echo '<div class="bexp-pro-choices">';
+                        $allow_other = array_key_exists('allow_other', $field) ? !empty($field['allow_other']) : true;
+                        $other_label = trim((string) ($field['other_label'] ?? ''));
+                        if ($other_label === '') {
+                            $other_label = __('Otro', 'boletin-express');
+                        }
+                        echo '<div class="bexp-pro-choices bexp-choices-checkbox">';
                         foreach ($options as $idx => $opt) {
                             $opt_id = $input_id . '-' . $idx;
-                            echo '<label class="bexp-pro-choice" for="' . esc_attr($opt_id) . '">';
-                            echo '<input id="' . esc_attr($opt_id) . '" type="checkbox" name="fields[' . esc_attr($id) . '][]" value="' . esc_attr((string) $opt) . '" />';
-                            echo '<span>' . esc_html((string) $opt) . '</span></label>';
+                            echo '<label class="bexp-pro-choice bexp-choice-checkbox" for="' . esc_attr($opt_id) . '">';
+                            echo '<input id="' . esc_attr($opt_id) . '" class="bexp-choice-input" type="checkbox" name="fields[' . esc_attr($id) . '][]" value="' . esc_attr((string) $opt) . '" />';
+                            echo '<span class="bexp-choice-control bexp-control-checkbox" aria-hidden="true"></span>';
+                            echo '<span class="bexp-choice-text">' . esc_html((string) $opt) . '</span></label>';
+                        }
+                        if ($allow_other) {
+                            $other_id = $input_id . '-other';
+                            echo '<div class="bexp-other-wrap" data-bexp-other-wrap>';
+                            echo '<label class="bexp-pro-choice bexp-choice-checkbox" for="' . esc_attr($other_id) . '">';
+                            echo '<input id="' . esc_attr($other_id) . '" class="bexp-choice-input" type="checkbox" name="fields[' . esc_attr($id) . '][]" value="__other__" data-bexp-other-toggle />';
+                            echo '<span class="bexp-choice-control bexp-control-checkbox" aria-hidden="true"></span>';
+                            echo '<span class="bexp-choice-text">' . esc_html($other_label) . '</span></label>';
+                            echo '<div class="bexp-other-input-wrap" data-bexp-other-box style="display:none;">';
+                            echo '<input type="text" class="bexp-pro-input bexp-other-text" name="fields_other[' . esc_attr($id) . ']" placeholder="' . esc_attr__('Escribe tu respuesta...', 'boletin-express') . '" disabled />';
+                            echo '</div></div>';
                         }
                         echo '</div>';
                         break;

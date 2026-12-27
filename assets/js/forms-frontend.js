@@ -55,6 +55,33 @@
         });
     }
 
+    function syncChoices(form) {
+        form.querySelectorAll('.bexp-pro-choice').forEach(function (label) {
+            var input = label.querySelector('.bexp-choice-input');
+            if (input) {
+                label.classList.toggle('is-checked', Boolean(input.checked));
+            }
+        });
+
+        form.querySelectorAll('[data-bexp-other-wrap]').forEach(function (wrap) {
+            var toggle = wrap.querySelector('[data-bexp-other-toggle]');
+            var box = wrap.querySelector('[data-bexp-other-box]');
+            var textInput = box ? box.querySelector('input[type="text"]') : null;
+            var active = Boolean(toggle && toggle.checked && !toggle.disabled);
+
+            if (box) {
+                box.style.display = active ? 'block' : 'none';
+            }
+            if (textInput) {
+                textInput.disabled = !active;
+                textInput.required = active;
+                if (!active) {
+                    textInput.value = '';
+                }
+            }
+        });
+    }
+
     function initRating(form) {
         form.querySelectorAll('[data-bexp-rating]').forEach(function (wrap) {
             var input = wrap.querySelector('input[type="hidden"]');
@@ -254,8 +281,17 @@
         initNps(form);
         initSignature(form);
         evaluateConditions(form);
+        syncChoices(form);
 
-        form.addEventListener('change', function () {
+        form.addEventListener('change', function (e) {
+            syncChoices(form);
+            if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-bexp-other-toggle') && e.target.checked) {
+                var wrap = e.target.closest('[data-bexp-other-wrap]');
+                var txt = wrap ? wrap.querySelector('.bexp-other-text') : null;
+                if (txt) {
+                    txt.focus();
+                }
+            }
             evaluateConditions(form);
         });
         form.addEventListener('input', function () {
@@ -296,6 +332,7 @@
                         form.reset();
                         goToPage(0);
                         evaluateConditions(form);
+                        syncChoices(form);
                         if (res.data && res.data.redirect_url) {
                             window.location.href = res.data.redirect_url;
                         }

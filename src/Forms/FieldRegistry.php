@@ -69,7 +69,14 @@ final class FieldRegistry
                 'category' => 'standard',
                 'icon'     => 'dashicons-yes-alt',
                 'has_opts' => true,
-                'default'  => ['label' => __('Selecciona las que apliquen', 'boletin-express'), 'options' => ['Opción A', 'Opción B', 'Opción C'], 'required' => false, 'width' => 'full'],
+                'default'  => [
+                    'label'       => __('Selecciona las que apliquen', 'boletin-express'),
+                    'options'     => ['Opción A', 'Opción B', 'Opción C'],
+                    'allow_other' => true,
+                    'other_label' => __('Otro', 'boletin-express'),
+                    'required'    => false,
+                    'width'       => 'full',
+                ],
             ],
             'number' => [
                 'label'    => __('Número', 'boletin-express'),
@@ -303,6 +310,8 @@ final class FieldRegistry
                 'required'          => !empty($raw['required']),
                 'width'             => ($raw['width'] ?? 'full') === 'half' ? 'half' : 'full',
                 'options'           => $options,
+                'allow_other'       => array_key_exists('allow_other', $raw) ? !empty($raw['allow_other']) : ($type === 'checkbox'),
+                'other_label'       => sanitize_text_field((string) ($raw['other_label'] ?? __('Otro', 'boletin-express'))),
                 'default_value'     => $default_value,
                 'conditional_logic' => $clean_cl,
             ];

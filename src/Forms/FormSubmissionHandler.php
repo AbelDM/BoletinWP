@@ -263,6 +263,20 @@ final class FormSubmissionHandler
 
             if ($type === 'checkbox') {
                 $vals = is_array($raw) ? array_values(array_filter(array_map('sanitize_text_field', $raw))) : [];
+                $other_raw = isset($_POST['fields_other'][$id]) ? trim(sanitize_text_field((string) wp_unslash($_POST['fields_other'][$id]))) : '';
+
+                $other_index = array_search('__other__', $vals, true);
+                if ($other_index !== false) {
+                    if ($other_raw === '') {
+                        return [
+                            'fields' => [],
+                            'error'  => sprintf(__('Por favor especifica tu respuesta en "Otro" para "%s".', 'boletin-express'), $label),
+                        ];
+                    }
+                    $other_prefix = trim((string) ($field['other_label'] ?? __('Otro', 'boletin-express')));
+                    $vals[$other_index] = ($other_prefix !== '' ? $other_prefix : __('Otro', 'boletin-express')) . ': ' . $other_raw;
+                }
+
                 if ($required && $vals === []) {
                     return ['fields' => [], 'error' => sprintf(__('El campo "%s" es obligatorio.', 'boletin-express'), $label)];
                 }

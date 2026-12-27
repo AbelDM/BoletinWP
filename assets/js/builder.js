@@ -55,6 +55,8 @@
                 required: Boolean(def.required),
                 width: def.width || 'full',
                 options: Array.isArray(def.options) ? def.options.slice() : [],
+                allow_other: typeof def.allow_other === 'boolean' ? def.allow_other : (type === 'checkbox'),
+                other_label: def.other_label || 'Otro',
                 default_value: def.default_value || '',
                 conditional_logic: {
                     enabled: false,
@@ -203,6 +205,12 @@
                 html += '<div class="bexp-inspector-group"><label>Opciones (una por línea)</label><textarea id="bexp-f-options" rows="4">' + escHtml((f.options || []).join('\n')) + '</textarea></div>';
             }
 
+            if (f.type === 'checkbox') {
+                var allowOther = f.allow_other !== false;
+                html += '<div class="bexp-inspector-group"><label><input type="checkbox" id="bexp-f-allow-other"' + (allowOther ? ' checked' : '') + ' /> Incluir opción "Otro" (permite escribir respuesta)</label></div>';
+                html += '<div class="bexp-inspector-group"><label>Etiqueta de opción "Otro"</label><input type="text" id="bexp-f-other-label" value="' + escHtml(f.other_label || 'Otro') + '" /></div>';
+            }
+
             if (f.type === 'html' || f.type === 'hidden') {
                 html += '<div class="bexp-inspector-group"><label>' + (f.type === 'html' ? 'Código HTML' : 'Valor por defecto / Smart Tag') + '</label><textarea id="bexp-f-default" rows="3">' + escHtml(f.default_value) + '</textarea></div>';
             }
@@ -236,6 +244,8 @@
             bind('bexp-f-options', function (el) {
                 f.options = el.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
             });
+            bind('bexp-f-allow-other', function (el) { f.allow_other = el.checked; });
+            bind('bexp-f-other-label', function (el) { f.other_label = el.value; });
             bind('bexp-f-default', function (el) { f.default_value = el.value; });
 
             function ensureCl() {

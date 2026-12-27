@@ -70,7 +70,7 @@ final class Options
      * @param mixed  $default Valor de respaldo si no existe.
      * @return mixed
      */
-    public function get(string $key, mixed $default = null): mixed
+    public function get(string $key, $default = null)
     {
         $all = $this->all();
 

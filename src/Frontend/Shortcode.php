@@ -17,9 +17,12 @@ final class Shortcode
 {
     private static int $instance_counter = 0;
 
+    private Options $options;
+
     public function __construct(
-        private readonly Options $options
+        Options $options
     ) {
+        $this->options = $options;
     }
 
     /**
@@ -73,7 +76,7 @@ final class Shortcode
      *
      * @param array<string, mixed>|string $atts Atributos del shortcode.
      */
-    public function handle_shortcode(array|string $atts = []): string
+    public function handle_shortcode($atts = []): string
     {
         $attributes = is_array($atts) ? $atts : [];
 

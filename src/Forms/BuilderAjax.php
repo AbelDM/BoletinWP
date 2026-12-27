@@ -16,10 +16,15 @@ defined('ABSPATH') || exit;
 
 final class BuilderAjax
 {
+    private FormRepository $forms;
+    private EntryRepository $entries;
+
     public function __construct(
-        private readonly FormRepository $forms,
-        private readonly EntryRepository $entries
+        FormRepository $forms,
+        EntryRepository $entries
     ) {
+        $this->forms = $forms;
+        $this->entries = $entries;
     }
 
     /**

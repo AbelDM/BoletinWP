@@ -18,9 +18,12 @@ defined('ABSPATH') || exit;
 
 final class FormsTab
 {
+    private FormRepository $forms;
+
     public function __construct(
-        private readonly FormRepository $forms
+        FormRepository $forms
     ) {
+        $this->forms = $forms;
     }
 
     /**

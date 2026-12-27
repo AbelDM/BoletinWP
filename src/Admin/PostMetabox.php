@@ -18,11 +18,18 @@ defined('ABSPATH') || exit;
 
 final class PostMetabox
 {
+    private SubscriberRepository $subscribers;
+    private QueueRepository $queue;
+    private Mailer $mailer;
+
     public function __construct(
-        private readonly SubscriberRepository $subscribers,
-        private readonly QueueRepository $queue,
-        private readonly Mailer $mailer
+        SubscriberRepository $subscribers,
+        QueueRepository $queue,
+        Mailer $mailer
     ) {
+        $this->subscribers = $subscribers;
+        $this->queue = $queue;
+        $this->mailer = $mailer;
     }
 
     /**

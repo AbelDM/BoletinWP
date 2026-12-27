@@ -16,10 +16,15 @@ defined('ABSPATH') || exit;
 
 final class ActionHandler
 {
+    private Options $options;
+    private SubscriberRepository $subscribers;
+
     public function __construct(
-        private readonly Options $options,
-        private readonly SubscriberRepository $subscribers
+        Options $options,
+        SubscriberRepository $subscribers
     ) {
+        $this->options = $options;
+        $this->subscribers = $subscribers;
     }
 
     /**

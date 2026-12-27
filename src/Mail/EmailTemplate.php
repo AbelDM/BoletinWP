@@ -15,9 +15,12 @@ defined('ABSPATH') || exit;
 
 final class EmailTemplate
 {
+    private Options $options;
+
     public function __construct(
-        private readonly Options $options
+        Options $options
     ) {
+        $this->options = $options;
     }
 
     /**

@@ -17,9 +17,12 @@ defined('ABSPATH') || exit;
 
 final class QueueTab
 {
+    private QueueRepository $queue;
+
     public function __construct(
-        private readonly QueueRepository $queue
+        QueueRepository $queue
     ) {
+        $this->queue = $queue;
     }
 
     /**

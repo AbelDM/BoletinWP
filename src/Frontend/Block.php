@@ -13,9 +13,12 @@ defined('ABSPATH') || exit;
 
 final class Block
 {
+    private Shortcode $shortcode;
+
     public function __construct(
-        private readonly Shortcode $shortcode
+        Shortcode $shortcode
     ) {
+        $this->shortcode = $shortcode;
     }
 
     /**

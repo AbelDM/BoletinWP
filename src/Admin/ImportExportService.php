@@ -18,9 +18,12 @@ final class ImportExportService
     private const MAX_CSV_BYTES = 5242880; // 5 MB.
     private const PREVIEW_TTL = 1800;      // 30 minutos.
 
+    private SubscriberRepository $subscribers;
+
     public function __construct(
-        private readonly SubscriberRepository $subscribers
+        SubscriberRepository $subscribers
     ) {
+        $this->subscribers = $subscribers;
     }
 
     /**

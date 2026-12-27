@@ -19,11 +19,18 @@ final class PostPublisher
     public const META_SENT = '_bexp_sent_to_newsletter';
     public const META_SKIP = '_bexp_skip_newsletter';
 
+    private Options $options;
+    private QueueRepository $queue;
+    private CronProcessor $cron;
+
     public function __construct(
-        private readonly Options $options,
-        private readonly QueueRepository $queue,
-        private readonly CronProcessor $cron
+        Options $options,
+        QueueRepository $queue,
+        CronProcessor $cron
     ) {
+        $this->options = $options;
+        $this->queue = $queue;
+        $this->cron = $cron;
     }
 
     /**
@@ -151,7 +158,7 @@ final class PostPublisher
      * @param mixed $raw Valor almacenado en opciones.
      * @return list<int>
      */
-    private function normalize_category_ids(mixed $raw): array
+    private function normalize_category_ids($raw): array
     {
         if (!is_array($raw)) {
             return [];

@@ -2,13 +2,13 @@
 /**
  * Plugin Name:       Boletin WP
  * Plugin URI:        https://github.com/AbelDM/BoletinWP
- * Description:       Sistema ligero, seguro y autónomo de suscripción por correo y envío automático de nuevas entradas mediante cola WP-Cron.
- * Version:           2.0.0
- * Requires at least: 6.2
- * Requires PHP:      8.1
+ * Description:       Constructor Visual de Formularios Drag & Drop + Boletín Automático de Entradas con cola WP-Cron e importación/exportación CSV, JSON y TXT.
+ * Version:           2.0.1
+ * Requires at least: 6.0
+ * Requires PHP:      7.4
  * Author:            Abel Daza
  * Author URI:        https://wa.me/51994447715
- * Text Domain:       boletin-express
+ * Text Domain:       boletin-wp
  * Domain Path:       /languages
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,14 +20,30 @@ declare(strict_types=1);
 
 defined('ABSPATH') || exit;
 
-define('BEXP_VERSION', '2.0.0');
+// Evita error fatal si existe una copia anterior activa en wp-content/plugins/.
+if (defined('BEXP_VERSION')) {
+    return;
+}
+
+if (!function_exists('str_contains')) {
+    function str_contains(string $haystack, string $needle): bool {
+        return $needle === '' || strpos($haystack, $needle) !== false;
+    }
+}
+if (!function_exists('str_starts_with')) {
+    function str_starts_with(string $haystack, string $needle): bool {
+        return $needle === '' || strncmp($haystack, $needle, strlen($needle)) === 0;
+    }
+}
+
+define('BEXP_VERSION', '2.0.1');
 define('BEXP_DB_VERSION', '2.0.0');
 define('BEXP_PLUGIN_FILE', __FILE__);
 define('BEXP_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BEXP_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('BEXP_PLUGIN_BASENAME', plugin_basename(__FILE__));
 define('BEXP_SUPPORT_WHATSAPP', '+51 994447715');
-define('BEXP_UPDATE_INFO_URL', 'https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/boletin-express/info.json');
+define('BEXP_UPDATE_INFO_URL', 'https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/boletin-wp/info.json');
 
 require_once BEXP_PLUGIN_DIR . 'src/Autoloader.php';
 

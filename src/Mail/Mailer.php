@@ -15,10 +15,15 @@ defined('ABSPATH') || exit;
 
 final class Mailer
 {
+    private Options $options;
+    private EmailTemplate $template;
+
     public function __construct(
-        private readonly Options $options,
-        private readonly EmailTemplate $template
+        Options $options,
+        EmailTemplate $template
     ) {
+        $this->options = $options;
+        $this->template = $template;
     }
 
     /**

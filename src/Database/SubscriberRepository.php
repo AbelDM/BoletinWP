@@ -58,7 +58,7 @@ final class SubscriberRepository
     {
         try {
             return bin2hex(random_bytes(32));
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
             return hash('sha256', wp_generate_password(64, true, true) . microtime(true) . wp_rand());
         }
     }

@@ -22,11 +22,18 @@ final class CronProcessor
     public const SCHEDULE_NAME = 'bexp_queue_interval';
     private const LOCK_TRANSIENT = 'bexp_queue_processing_lock';
 
+    private Options $options;
+    private QueueRepository $queue;
+    private Mailer $mailer;
+
     public function __construct(
-        private readonly Options $options,
-        private readonly QueueRepository $queue,
-        private readonly Mailer $mailer
+        Options $options,
+        QueueRepository $queue,
+        Mailer $mailer
     ) {
+        $this->options = $options;
+        $this->queue = $queue;
+        $this->mailer = $mailer;
     }
 
     /**

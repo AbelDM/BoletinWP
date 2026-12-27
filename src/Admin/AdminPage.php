@@ -35,16 +35,33 @@ final class AdminPage
     /** @var list<string> */
     private const TABS = ['forms', 'entries', 'subscribers', 'import-export', 'queue', 'settings', 'updates'];
 
+    private Options $options;
+    private SubscriberRepository $subscribers;
+    private QueueRepository $queue;
+    private CronProcessor $cron;
+    private ImportExportService $import_export;
+    private GitHubUpdater $updater;
+    private FormRepository $forms;
+    private EntryRepository $entries;
+
     public function __construct(
-        private readonly Options $options,
-        private readonly SubscriberRepository $subscribers,
-        private readonly QueueRepository $queue,
-        private readonly CronProcessor $cron,
-        private readonly ImportExportService $import_export,
-        private readonly GitHubUpdater $updater,
-        private readonly FormRepository $forms,
-        private readonly EntryRepository $entries
+        Options $options,
+        SubscriberRepository $subscribers,
+        QueueRepository $queue,
+        CronProcessor $cron,
+        ImportExportService $import_export,
+        GitHubUpdater $updater,
+        FormRepository $forms,
+        EntryRepository $entries
     ) {
+        $this->options = $options;
+        $this->subscribers = $subscribers;
+        $this->queue = $queue;
+        $this->cron = $cron;
+        $this->import_export = $import_export;
+        $this->updater = $updater;
+        $this->forms = $forms;
+        $this->entries = $entries;
     }
 
     /**
@@ -266,15 +283,29 @@ final class AdminPage
 
             <div class="bexp-tab-content">
                 <?php
-                match ($active_tab) {
-                    'entries'       => (new EntriesTab($this->forms, $this->entries))->render(),
-                    'subscribers'   => (new SubscribersTab($this->subscribers))->render(),
-                    'import-export' => (new ImportExportTab($this->subscribers, $this->import_export))->render($import_summary),
-                    'queue'         => (new QueueTab($this->queue))->render(),
-                    'settings'      => (new SettingsTab($this->options))->render(),
-                    'updates'       => (new UpdatesTab($this->updater))->render(),
-                    default         => (new FormsTab($this->forms))->render(),
-                };
+                switch ($active_tab) {
+                    case 'entries':
+                        (new EntriesTab($this->forms, $this->entries))->render();
+                        break;
+                    case 'subscribers':
+                        (new SubscribersTab($this->subscribers))->render();
+                        break;
+                    case 'import-export':
+                        (new ImportExportTab($this->subscribers, $this->import_export))->render($import_summary);
+                        break;
+                    case 'queue':
+                        (new QueueTab($this->queue))->render();
+                        break;
+                    case 'settings':
+                        (new SettingsTab($this->options))->render();
+                        break;
+                    case 'updates':
+                        (new UpdatesTab($this->updater))->render();
+                        break;
+                    default:
+                        (new FormsTab($this->forms))->render();
+                        break;
+                }
                 ?>
             </div>
         </div>
@@ -661,7 +692,7 @@ final class AdminPage
         $this->redirect_with_notice('entries', 'error', __('No se pudo guardar la nota.', 'boletin-express'));
     }
 
-    private function redirect_with_notice(string $tab, string $type, string $message): never
+    private function redirect_with_notice(string $tab, string $type, string $message): void
     {
         set_transient(
             'bexp_admin_notice_' . get_current_user_id(),

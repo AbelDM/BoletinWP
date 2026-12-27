@@ -16,10 +16,15 @@ defined('ABSPATH') || exit;
 
 final class ImportExportTab
 {
+    private SubscriberRepository $subscribers;
+    private ImportExportService $import_export;
+
     public function __construct(
-        private readonly SubscriberRepository $subscribers,
-        private readonly ImportExportService $import_export
+        SubscriberRepository $subscribers,
+        ImportExportService $import_export
     ) {
+        $this->subscribers = $subscribers;
+        $this->import_export = $import_export;
     }
 
     /**

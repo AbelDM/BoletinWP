@@ -20,12 +20,21 @@ defined('ABSPATH') || exit;
 
 final class FormSubmissionHandler
 {
+    private FormRepository $forms;
+    private EntryRepository $entries;
+    private SubscriberRepository $subscribers;
+    private Mailer $mailer;
+
     public function __construct(
-        private readonly FormRepository $forms,
-        private readonly EntryRepository $entries,
-        private readonly SubscriberRepository $subscribers,
-        private readonly Mailer $mailer
+        FormRepository $forms,
+        EntryRepository $entries,
+        SubscriberRepository $subscribers,
+        Mailer $mailer
     ) {
+        $this->forms = $forms;
+        $this->entries = $entries;
+        $this->subscribers = $subscribers;
+        $this->mailer = $mailer;
     }
 
     /**

@@ -15,9 +15,12 @@ defined('ABSPATH') || exit;
 
 final class UpdatesTab
 {
+    private GitHubUpdater $updater;
+
     public function __construct(
-        private readonly GitHubUpdater $updater
+        GitHubUpdater $updater
     ) {
+        $this->updater = $updater;
     }
 
     /**

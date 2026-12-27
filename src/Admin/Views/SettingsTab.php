@@ -15,9 +15,12 @@ defined('ABSPATH') || exit;
 
 final class SettingsTab
 {
+    private Options $options;
+
     public function __construct(
-        private readonly Options $options
+        Options $options
     ) {
+        $this->options = $options;
     }
 
     /**

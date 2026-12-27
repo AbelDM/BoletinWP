@@ -16,9 +16,12 @@ defined('ABSPATH') || exit;
 
 final class SubscribersTab
 {
+    private SubscriberRepository $subscribers;
+
     public function __construct(
-        private readonly SubscriberRepository $subscribers
+        SubscriberRepository $subscribers
     ) {
+        $this->subscribers = $subscribers;
     }
 
     /**

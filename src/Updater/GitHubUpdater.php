@@ -192,7 +192,7 @@ final class GitHubUpdater
      * @param mixed $transient Objeto update_plugins de WordPress.
      * @return mixed
      */
-    public function check_for_update(mixed $transient): mixed
+    public function check_for_update($transient)
     {
         if (!is_object($transient) || empty($transient->checked)) {
             return $transient;
@@ -212,7 +212,7 @@ final class GitHubUpdater
 
         $plugin_data = (object) [
             'id'           => BEXP_PLUGIN_BASENAME,
-            'slug'         => 'boletin-express',
+            'slug'         => 'boletin-wp',
             'plugin'       => BEXP_PLUGIN_BASENAME,
             'new_version'  => $remote_version,
             'url'          => isset($remote->homepage) ? esc_url_raw((string) $remote->homepage) : 'https://github.com/AbelDM/BoletinWP',
@@ -241,13 +241,13 @@ final class GitHubUpdater
      * @param object $args   Argumentos de la solicitud.
      * @return mixed
      */
-    public function plugin_info(mixed $result, string $action, object $args): mixed
+    public function plugin_info($result, string $action, object $args)
     {
         if ($action !== 'plugin_information') {
             return $result;
         }
 
-        if (empty($args->slug) || (string) $args->slug !== 'boletin-express') {
+        if (empty($args->slug) || (string) $args->slug !== 'boletin-wp') {
             return $result;
         }
 
@@ -265,7 +265,7 @@ final class GitHubUpdater
 
         $info = new \stdClass();
         $info->name = isset($remote->name) ? sanitize_text_field((string) $remote->name) : 'Boletin WP';
-        $info->slug = 'boletin-express';
+        $info->slug = 'boletin-wp';
         $info->version = sanitize_text_field((string) $remote->version);
         $info->author = isset($remote->author) ? wp_kses_post((string) $remote->author) : 'Abel Daza';
         $info->author_profile = isset($remote->author_profile) ? esc_url_raw((string) $remote->author_profile) : 'https://wa.me/51994447715';
@@ -288,7 +288,7 @@ final class GitHubUpdater
      * @param mixed                $upgrader Instancia del actualizador.
      * @param array<string, mixed> $options  Detalles de la actualización.
      */
-    public function purge_cache_on_upgrade(mixed $upgrader, array $options): void
+    public function purge_cache_on_upgrade($upgrader, array $options): void
     {
         if (
             isset($options['action'], $options['type'])

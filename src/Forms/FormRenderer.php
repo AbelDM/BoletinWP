@@ -20,9 +20,12 @@ final class FormRenderer
 {
     private static int $instance = 0;
 
+    private FormRepository $forms;
+
     public function __construct(
-        private readonly FormRepository $forms
+        FormRepository $forms
     ) {
+        $this->forms = $forms;
     }
 
     /**
@@ -75,7 +78,7 @@ final class FormRenderer
      *
      * @param array<string, mixed>|string $atts
      */
-    public function handle_shortcode(array|string $atts = []): string
+    public function handle_shortcode($atts = []): string
     {
         $args = shortcode_atts(['id' => 0, 'title' => 'true'], is_array($atts) ? $atts : [], 'boletin_wp_form');
         $form_id = absint($args['id']);
@@ -426,14 +429,26 @@ final class FormRenderer
                         break;
 
                     default:
-                        $input_type = match ($type) {
-                            'email'  => 'email',
-                            'number' => 'number',
-                            'phone'  => 'tel',
-                            'url'    => 'url',
-                            'date'   => 'date',
-                            default  => 'text',
-                        };
+                        switch ($type) {
+                            case 'email':
+                                $input_type = 'email';
+                                break;
+                            case 'number':
+                                $input_type = 'number';
+                                break;
+                            case 'phone':
+                                $input_type = 'tel';
+                                break;
+                            case 'url':
+                                $input_type = 'url';
+                                break;
+                            case 'date':
+                                $input_type = 'date';
+                                break;
+                            default:
+                                $input_type = 'text';
+                                break;
+                        }
                         echo '<input id="' . esc_attr($input_id) . '" class="bexp-pro-input" type="' . esc_attr($input_type) . '" name="fields[' . esc_attr($id) . ']" value="' . esc_attr($default) . '" placeholder="' . esc_attr($placeholder) . '"' . $req_attr . ' />';
                         break;
                 }
